@@ -59,10 +59,10 @@ export function useHouseholdCommand(successMessage = "保存しました") {
     mutationFn: (command: HouseholdCommand) => executeHouseholdCommand({ data: command }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: householdKeys.all });
-      toast({ message: successMessage });
+      toast({ message: successMessage, tone: "success" });
     },
     onError: (error) => {
-      toast({ message: errorMessage(error) });
+      toast({ message: errorMessage(error), tone: "error" });
     },
   });
 }

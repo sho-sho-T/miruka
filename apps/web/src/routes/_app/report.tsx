@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { TalkPrompts } from "~/public/components/features/home";
 import { MemoEditor } from "~/public/components/features/memo-editor";
 import { ReportSheet } from "~/public/components/features/report-sheet";
 import { Card, Notice, PageHeader } from "~/public/components/ui/household";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/report")({
       context.queryClient.ensureQueryData(monthlyTrendQuery(deps.month, 6)),
       context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, 3)),
     ]),
-  head: () => ({ meta: [{ title: "月次レポート | miruka" }] }),
+  head: () => ({ meta: [{ title: "ふりかえり | miruka" }] }),
   component: ReportPage,
 });
 
@@ -57,9 +58,9 @@ function ReportPage() {
   return (
     <>
       <PageHeader
-        title="月次レポート"
+        title="ふりかえり"
         month={month}
-        description="夫婦で振り返るための A4 1枚のレポート"
+        description="月に一度、ふたりで数字を眺めて話すためのページです"
         actions={
           <div className={css({ display: "flex", gap: "2", flexWrap: "wrap" })}>
             <button
@@ -90,6 +91,9 @@ function ReportPage() {
             order: { base: 2, xl: 1 },
           })}
         >
+          <h2 className={cx("no-print", css({ fontSize: "md", fontWeight: "bold", mt: "1" }))}>
+            印刷用レポート（A4）
+          </h2>
           {pages > 1 && (
             <div className="no-print">
               <Notice>
@@ -121,8 +125,9 @@ function ReportPage() {
             order: { base: 1, xl: 2 },
           })}
         >
+          <TalkPrompts detail={detail} monthEnd={assets.monthEnds.at(-1)} showEmpty />
           <MemoEditor key={month} detail={detail} />
-          <Card title="CSV で書き出す" className="no-print">
+          <Card title="データを書き出す" className="no-print">
             <p
               className={css({
                 fontSize: "xs",
@@ -131,8 +136,8 @@ function ReportPage() {
                 lineHeight: "1.7",
               })}
             >
-              {formatYearMonthJa(month)}の支出を CSV（UTF-8 BOM 付き・Excel
-              対応）で保存します。未入力は空欄、0円は 0 になります。
+              {formatYearMonthJa(month)}の支出を、Excel で開ける CSV
+              ファイルとして保存します。まだ入力していない日は空欄になります。
             </p>
             <div className={css({ display: "flex", flexDirection: "column", gap: "2" })}>
               <a
@@ -159,8 +164,7 @@ function ReportPage() {
               css({ fontSize: "xs", color: "text.tertiary", lineHeight: "1.7" }),
             )}
           >
-            「印刷 / PDF保存」から、印刷先で「PDF に保存」を選ぶと PDF
-            として保存できます。スマートフォンでは共有メニューの「プリント」からも保存できます。
+            「印刷 / PDF保存」を押して、印刷先に「PDF に保存」を選ぶと PDF にできます。
           </p>
         </div>
       </div>

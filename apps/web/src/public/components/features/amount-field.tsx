@@ -16,7 +16,7 @@ export const amountInputClass = css({
   fontSize: "16px",
   textAlign: "right",
   fontVariantNumeric: "tabular-nums",
-  _placeholder: { color: "text.disabled" },
+  _placeholder: { color: "text.placeholder" },
   _focus: {
     outline: "none",
     borderColor: "border.focus",
@@ -24,7 +24,14 @@ export const amountInputClass = css({
   },
   _disabled: { bg: "bg.muted", color: "text.disabled", cursor: "not-allowed" },
   "&[aria-invalid=true]": { borderColor: "error.DEFAULT" },
-  "&[data-changed=true]": { bg: "bg.accent.subtle" },
+  // 保存していない変更は、背景と左の線で示す
+  "&[data-changed=true]": {
+    bg: "bg.accent.subtle",
+    boxShadow: "inset 3px 0 0 token(colors.accent.500)",
+  },
+  transitionProperty: "border-color, box-shadow, background-color",
+  transitionDuration: "fast",
+  scrollMarginBlock: "140px",
 });
 
 /**
@@ -42,7 +49,10 @@ export function AmountField({
   changed,
   disabled,
   label,
+  describedBy,
   placeholder = "未入力",
+  enterKeyHint = "next",
+  onEnterAtEnd,
 }: {
   id: string;
   index: number;
@@ -54,7 +64,12 @@ export function AmountField({
   changed?: boolean;
   disabled?: boolean;
   label?: string;
+  /** エラー文などの id */
+  describedBy?: string;
   placeholder?: string;
+  enterKeyHint?: "next" | "done";
+  /** グループの最後の欄で Enter を押したとき（省略時は、囲んでいる form を送信する） */
+  onEnterAtEnd?: () => void;
 }) {
   const focusNext = (from: HTMLInputElement, delta: number) => {
     const inputs = Array.from(
@@ -65,6 +80,7 @@ export function AmountField({
     const next = inputs[inputs.indexOf(from) + delta];
     next?.focus();
     next?.select();
+    return next !== undefined;
   };
 
   return (
@@ -73,8 +89,9 @@ export function AmountField({
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      enterKeyHint="next"
+      enterKeyHint={enterKeyHint}
       aria-label={label}
+      aria-describedby={describedBy}
       aria-invalid={invalid || undefined}
       data-changed={changed || undefined}
       data-amount-group={group}
@@ -86,7 +103,8 @@ export function AmountField({
       onChange={(event) => onChange(event.target.value)}
       onFocus={(event) => {
         event.target.select();
-        event.target.scrollIntoView({ block: "center", behavior: "smooth" });
+        // キーボードや保存バーに隠れないよう、見えにくい位置のときだけ寄せる
+        event.target.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }}
       onBlur={(event) => {
         const parsed = parseAmountInput(event.target.value);
@@ -98,7 +116,12 @@ export function AmountField({
       onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          focusNext(event.currentTarget, event.shiftKey ? -1 : 1);
+          const moved = focusNext(event.currentTarget, event.shiftKey ? -1 : 1);
+          // 最後の欄で Enter を押したら、そのまま保存できるようにする
+          if (!moved && !event.shiftKey) {
+            if (onEnterAtEnd) onEnterAtEnd();
+            else event.currentTarget.form?.requestSubmit();
+          }
         }
       }}
       onPaste={(event: ClipboardEvent<HTMLInputElement>) => {

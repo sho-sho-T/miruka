@@ -9,8 +9,9 @@ import { useCallback, useMemo } from "react";
 
 import { ChartFrame } from "~/public/components/charts/chart-frame";
 import { DonutChart, DonutLegend, toDonutItems } from "~/public/components/charts/donut-chart";
-import { Amount, Card, Pill } from "~/public/components/ui/household";
-import { tonalButton } from "~/public/components/ui/primitives";
+import { useConfirm } from "~/public/components/ui/confirm";
+import { Card, Pill } from "~/public/components/ui/household";
+import { chipButtonTonal } from "~/public/components/ui/primitives";
 import { useUnsavedGuard } from "~/public/hooks/use-unsaved-guard";
 import {
   amountToInput,
@@ -20,7 +21,7 @@ import {
   formatYen,
 } from "~/public/lib/format";
 import { useHouseholdCommand } from "~/public/lib/queries";
-import { css, cx } from "~/styled-system/css";
+import { css } from "~/styled-system/css";
 
 import { AmountField } from "./amount-field";
 import { SaveBar } from "./save-bar";
@@ -79,6 +80,7 @@ function CategoryInputList({
   disabled: boolean;
 }) {
   const command = useHouseholdCommand();
+  const confirm = useConfirm();
   const items = detail.breakdown;
   const total = items.reduce((t, i) => t + (drafts.effectiveValue(i.categoryId) ?? 0), 0);
   const enteredCount = items.filter((i) => drafts.effectiveValue(i.categoryId) !== null).length;
@@ -88,11 +90,18 @@ function CategoryInputList({
   const blanks = items.filter((i) => i.isActive && drafts.effectiveValue(i.categoryId) === null);
   const hasErrors = Object.keys(drafts.errors).length > 0;
 
-  const save = () => {
-    const deletions = drafts.changes.filter((c) => c.amount === null).length;
+  const save = async () => {
+    const deletions = drafts.changes.filter((c) => c.amount === null);
     if (
-      deletions > 0 &&
-      !window.confirm(`${deletions}件のカテゴリを未入力に戻します。よろしいですか？`)
+      deletions.length > 0 &&
+      !(await confirm({
+        title: `${deletions.length}件のカテゴリを未入力に戻しますか？`,
+        description: `${deletions
+          .map((c) => items.find((i) => i.categoryId === c.key)?.name ?? "")
+          .join("、")} の金額を消します。使わなかったカテゴリは、空欄ではなく 0 を入れてください。`,
+        confirmLabel: "未入力に戻す",
+        destructive: true,
+      }))
     )
       return;
     command.mutate(
@@ -110,10 +119,11 @@ function CategoryInputList({
   };
 
   return (
-    <Card title="カテゴリごとの支出を入力" className={css({ pb: "0" })}>
+    <Card title="カテゴリごとの支出" className={css({ pb: "0" })}>
       <p className={css({ fontSize: "xs", color: "text.tertiary", mb: "3", lineHeight: "1.7" })}>
-        家計簿アプリの月別カテゴリ集計を転記します。空欄は「未入力」、使わなかったカテゴリは 0
-        を入力します。
+        {disabled
+          ? "この月はまだ始まっていません。"
+          : "家計簿アプリの「カテゴリ別の合計」を写します。使わなかったカテゴリは 0 を入れてください。"}
       </p>
       <ul className={css({ listStyle: "none" })}>
         {items.map((item, index) => {
@@ -143,10 +153,10 @@ function CategoryInputList({
                   })}
                 >
                   {item.name}
-                  {!item.isActive && <Pill>無効</Pill>}
+                  {!item.isActive && <Pill>使わない</Pill>}
                 </span>
                 <span className={css({ display: "block", fontSize: "xs", color: "text.tertiary" })}>
-                  前月 {item.previousAmount === null ? "未入力" : formatYen(item.previousAmount)}
+                  前月 {item.previousAmount === null ? "—" : formatYen(item.previousAmount)}
                 </span>
               </label>
               <div>
@@ -158,6 +168,7 @@ function CategoryInputList({
                   disabled={disabled}
                   invalid={!!error}
                   changed={changed}
+                  describedBy={error ? `${id}-error` : undefined}
                   onChange={(text) => drafts.setText(item.categoryId, text)}
                   onPasteLines={(from, lines) =>
                     lines.forEach((line, offset) => {
@@ -167,7 +178,10 @@ function CategoryInputList({
                   }
                 />
                 {error && (
-                  <div className={css({ fontSize: "xs", color: "error.text", mt: "0.5" })}>
+                  <div
+                    id={`${id}-error`}
+                    className={css({ fontSize: "xs", color: "error.text", mt: "0.5" })}
+                  >
                     {error}
                   </div>
                 )}
@@ -181,13 +195,13 @@ function CategoryInputList({
         changeCount={drafts.changes.length}
         hasErrors={hasErrors}
         saving={command.isPending}
-        onSave={save}
+        onSave={() => void save()}
         onReset={drafts.reset}
         extra={
           blanks.length > 0 && !disabled ? (
             <button
               type="button"
-              className={cx(tonalButton, css({ minH: "44px", px: "3", fontSize: "sm" }))}
+              className={chipButtonTonal}
               onClick={() => blanks.forEach((b) => drafts.setText(b.categoryId, "0"))}
             >
               空欄を0円にする
@@ -217,9 +231,9 @@ function CategoryInputList({
               {difference === null ? (
                 <span className={css({ color: "text.tertiary" })}>差額 —</span>
               ) : difference === 0 ? (
-                <Pill tone="success">一致</Pill>
+                <Pill tone="success">ぴったり</Pill>
               ) : (
-                <Pill tone="warning">差額 {formatSignedYen(difference)}</Pill>
+                <Pill>差額 {formatSignedYen(difference)}</Pill>
               )}
             </span>
           </div>
@@ -234,11 +248,14 @@ export function CategoryDonut({
   breakdown,
   size,
   dense,
+  bare,
 }: {
   month: string;
   breakdown: readonly CategoryBreakdownItemDto[];
   size?: number;
   dense?: boolean;
+  /** カードの見出しがあるとき、グラフ側の見出しを省く */
+  bare?: boolean;
 }) {
   const entered = breakdown.filter((b) => b.amount !== null);
   const total = entered.reduce((t, b) => t + (b.amount ?? 0), 0);
@@ -248,7 +265,8 @@ export function CategoryDonut({
   return (
     <ChartFrame
       title="カテゴリ別の内訳"
-      subtitle={`${formatYearMonthJa(month)}・割合はカテゴリ別支出の合計に対するもの`}
+      hideHeader={bare}
+      subtitle={`${formatYearMonthJa(month)}・カテゴリ別の合計に占める割合`}
       table={{
         caption: "カテゴリ別支出",
         columns: ["カテゴリ", "金額", "割合"],
@@ -263,7 +281,7 @@ export function CategoryDonut({
         <p
           className={css({ fontSize: "sm", color: "text.tertiary", py: "6", textAlign: "center" })}
         >
-          カテゴリ別の支出はまだ入力されていません
+          カテゴリ別の金額を入れると、ここに内訳が表示されます
         </p>
       ) : (
         <div
@@ -315,7 +333,7 @@ export function CategoryComparison({
         <p
           className={css({ fontSize: "sm", color: "text.tertiary", py: "4", textAlign: "center" })}
         >
-          比較できるデータがありません
+          今月か前月の金額を入れると、ここで見比べられます
         </p>
       ) : (
         <table
@@ -380,7 +398,7 @@ export function CategoryComparison({
                       fontSize: "xs",
                     })}
                   >
-                    {diff === null ? "—" : <Amount value={diff} signed />}
+                    {diff === null ? "—" : formatSignedYen(diff)}
                   </td>
                 </tr>
               );
@@ -423,7 +441,7 @@ function ComparisonBar({
           textAlign: "right",
         })}
       >
-        {value === null ? "未入力" : formatYen(value)}
+        {value === null ? "—" : formatYen(value)}
       </span>
     </div>
   );

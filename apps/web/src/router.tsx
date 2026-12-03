@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, dehydrate, hydrate } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 
+import { RouteError } from "./public/components/ui/full-page-message";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -14,6 +15,7 @@ export function getRouter() {
     routeTree,
     defaultPreload: "intent",
     scrollRestoration: true,
+    defaultErrorComponent: RouteError,
     context: { queryClient, viewer: null },
     dehydrate: () => ({
       queryClientState: dehydrate(queryClient) as any,

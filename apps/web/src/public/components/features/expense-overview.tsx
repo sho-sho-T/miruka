@@ -1,16 +1,16 @@
-import type { MonthSummaryDto } from "@contracts/household-public";
-import { CheckCircle2 } from "lucide-react";
+import { formatYearMonthJa, type MonthSummaryDto } from "@contracts/household-public";
+import { CheckCircle2, Info } from "lucide-react";
 
-import { Amount, Card, Notice, Pill, Stat, StatusBadge } from "~/public/components/ui/household";
+import { Amount, Card, ProgressBar, StatusBadge } from "~/public/components/ui/household";
+import { formatYen } from "~/public/lib/format";
 import { css } from "~/styled-system/css";
 
 /**
- * 日別支出とカテゴリ別支出の整合性。
- * 月間支出合計は日別支出の合計で、カテゴリ別は内訳（合算しない）。
+ * 支出の記録がどこまで進んだか。
+ * 月間支出合計は日別支出の合計で、カテゴリ別は同じ支出の内訳（合算しない）。
  */
 export function ExpenseOverview({ summary }: { summary: MonthSummaryDto }) {
-  const dailyRemaining = summary.dailyExpectedDays - summary.dailyEnteredDays;
-  const categoryRemaining = summary.categoryExpectedCount - summary.categoryEnteredCount;
+  const monthLabel = formatYearMonthJa(summary.month).replace(/^\d+年/, "");
   return (
     <Card>
       <div
@@ -22,69 +22,140 @@ export function ExpenseOverview({ summary }: { summary: MonthSummaryDto }) {
           flexWrap: "wrap",
         })}
       >
-        <h2 className={css({ fontSize: "md", fontWeight: "bold", flex: "1" })}>入力状況と整合性</h2>
+        <h2 className={css({ fontSize: "md", fontWeight: "bold", flex: "1" })}>
+          {monthLabel}の支出
+        </h2>
         <StatusBadge status={summary.status} />
       </div>
       <div
         className={css({
           display: "grid",
-          gridTemplateColumns: {
-            base: "repeat(2, minmax(0, 1fr))",
-            md: "repeat(4, minmax(0, 1fr))",
-          },
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           gap: "4",
         })}
       >
-        <Stat
-          label="月間支出合計（日別の合計）"
-          hint={`入力済み ${summary.dailyEnteredDays}/${summary.dailyExpectedDays}日`}
-        >
-          <Amount value={summary.expense} />
-        </Stat>
-        <Stat
+        <Progress
+          label="日別の合計"
+          hint="これが月間の支出合計になります"
+          amount={summary.expense}
+          entered={summary.dailyEnteredDays}
+          expected={summary.dailyExpectedDays}
+          unit="日"
+        />
+        <Progress
           label="カテゴリ別の合計"
-          hint={`入力済み ${summary.categoryEnteredCount}/${summary.categoryExpectedCount}カテゴリ`}
-        >
-          <Amount value={summary.categoryTotal} />
-        </Stat>
-        <Stat label="差額（日別 − カテゴリ別）">
-          {summary.difference === null ? (
-            <span className={css({ color: "text.tertiary", fontWeight: "normal" })}>—</span>
-          ) : (
-            <Amount value={summary.difference} signed />
-          )}
-        </Stat>
-        <div className={css({ display: "flex", alignItems: "center" })}>
-          {summary.difference === null ? (
-            <Pill>比較できません</Pill>
-          ) : summary.difference === 0 ? (
-            <Pill tone="success" icon={CheckCircle2}>
-              合計が一致
-            </Pill>
-          ) : (
-            <Pill tone="warning">合計が一致しません</Pill>
-          )}
-        </div>
+          hint="同じ支出の内訳です"
+          amount={summary.categoryTotal}
+          entered={summary.categoryEnteredCount}
+          expected={summary.categoryExpectedCount}
+          unit="カテゴリ"
+        />
       </div>
-      {summary.status === "partial" && (
-        <div className={css({ mt: "3" })}>
-          <Notice>
-            {[
-              dailyRemaining > 0 && `未入力の日が${dailyRemaining}日あります。`,
-              categoryRemaining > 0 && `未入力のカテゴリが${categoryRemaining}件あります。`,
-              summary.difference !== null &&
-                summary.difference !== 0 &&
-                "日別とカテゴリ別の合計が一致していません。",
-              !summary.isClosed && "月の途中のため、集計は確定していません。",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          </Notice>
-        </div>
-      )}
-      <p className={css({ fontSize: "xs", color: "text.tertiary", mt: "3", lineHeight: "1.7" })}>
-        月間支出合計は日別支出の合計です。カテゴリ別支出は同じ支出の内訳なので、合算しません。
-      </p>
+      <Difference summary={summary} />
     </Card>
+  );
+}
+
+function Progress({
+  label,
+  hint,
+  amount,
+  entered,
+  expected,
+  unit,
+}: {
+  label: string;
+  hint: string;
+  amount: number | null;
+  entered: number;
+  expected: number;
+  unit: string;
+}) {
+  return (
+    <div className={css({ minW: "0" })}>
+      <div className={css({ fontSize: "xs", color: "text.tertiary", fontWeight: "bold" })}>
+        {label}
+      </div>
+      <div
+        className={css({
+          fontSize: { base: "lg", md: "2xl" },
+          fontWeight: "bold",
+          lineHeight: "1.3",
+          mt: "0.5",
+          overflowWrap: "anywhere",
+        })}
+      >
+        <Amount value={amount} emptyLabel="これから" />
+      </div>
+      <div className={css({ mt: "2" })}>
+        <ProgressBar value={entered} max={expected} label={`${label}の入力状況`} />
+      </div>
+      <div
+        className={css({
+          display: "flex",
+          flexWrap: "wrap",
+          columnGap: "2",
+          fontSize: "xs",
+          color: "text.tertiary",
+          mt: "1",
+          fontVariantNumeric: "tabular-nums",
+        })}
+      >
+        <span>
+          入力済み {entered}/{expected}
+          {unit}
+        </span>
+        <span className={css({ display: { base: "none", md: "inline" } })}>{hint}</span>
+      </div>
+    </div>
+  );
+}
+
+/** 日別とカテゴリ別の合計の突き合わせ。ずれは「間違い」ではなく「あと少し」として伝える */
+function Difference({ summary }: { summary: MonthSummaryDto }) {
+  const box = css({
+    mt: "4",
+    display: "flex",
+    gap: "2",
+    alignItems: "flex-start",
+    px: "3",
+    py: "2.5",
+    borderRadius: "md",
+    fontSize: "sm",
+    lineHeight: "1.6",
+  });
+  if (summary.difference === null) return null;
+  if (summary.difference === 0) {
+    return (
+      <p className={`${box} ${css({ bg: "success.subtle", color: "success.text" })}`}>
+        <CheckCircle2 size={18} aria-hidden="true" className={css({ flexShrink: 0, mt: "0.5" })} />
+        <span>
+          <strong>日別とカテゴリ別の合計がぴったり合っています。</strong>
+        </span>
+      </p>
+    );
+  }
+  const daysLeft = summary.dailyExpectedDays - summary.dailyEnteredDays;
+  const categoriesLeft = summary.categoryExpectedCount - summary.categoryEnteredCount;
+  const stillEntering = daysLeft > 0 || categoriesLeft > 0 || !summary.isClosed;
+  return (
+    <p className={`${box} ${css({ bg: "bg.subtle", color: "text.secondary" })}`}>
+      <Info size={18} aria-hidden="true" className={css({ flexShrink: 0, mt: "0.5" })} />
+      <span>
+        {summary.difference > 0 ? (
+          <>
+            日別の合計のほうが <strong>{formatYen(summary.difference)}</strong> 多くなっています。
+          </>
+        ) : (
+          <>
+            カテゴリ別の合計のほうが <strong>{formatYen(-summary.difference)}</strong>{" "}
+            多くなっています。
+          </>
+        )}
+        {stillEntering
+          ? "入力がそろうまでは、ずれていて大丈夫です。"
+          : "どちらかに入れ忘れや写し間違いがないか、見比べてみてください。"}
+      </span>
+    </p>
   );
 }

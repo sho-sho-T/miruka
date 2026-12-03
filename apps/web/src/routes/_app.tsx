@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { AppShell } from "~/public/components/layout/app-shell";
+import { ConfirmProvider } from "~/public/components/ui/confirm";
 import { ToastProvider } from "~/public/components/ui/toast";
 import { fetchViewer } from "~/server/auth/auth-session";
 
@@ -23,9 +24,11 @@ function AppLayout() {
   const { viewer } = Route.useRouteContext();
   return (
     <ToastProvider>
-      <AppShell viewer={viewer}>
-        <Outlet />
-      </AppShell>
+      <ConfirmProvider>
+        <AppShell viewer={viewer}>
+          <Outlet />
+        </AppShell>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

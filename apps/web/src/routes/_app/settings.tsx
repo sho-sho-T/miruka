@@ -13,7 +13,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { LogoutButton } from "~/public/components/layout/app-shell";
 import { Card, PageHeader, Pill } from "~/public/components/ui/household";
-import { primaryButton, secondaryButton, textInputStyle } from "~/public/components/ui/primitives";
+import {
+  chipButton,
+  primaryButton,
+  secondaryButton,
+  textInputStyle,
+} from "~/public/components/ui/primitives";
 import { assetOverviewQuery, categoriesQuery, useHouseholdCommand } from "~/public/lib/queries";
 import { css, cx } from "~/styled-system/css";
 
@@ -59,7 +64,10 @@ function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="設定" description="カテゴリ・口座名の管理とアカウント" />
+      <PageHeader
+        title="設定"
+        description="カテゴリと口座の名前を、ふたりの呼び方に合わせられます"
+      />
       <div
         className={css({
           display: "grid",
@@ -79,31 +87,50 @@ function SettingsPage() {
                 lineHeight: "1.7",
               })}
             >
-              残高を記録する共通口座は2つ（代表口座・貯蓄用口座）です。表示名だけ変更できます。
+              残高を記録する2つの共通口座の呼び名です。
             </p>
             {assets.accounts.map((account) => (
               <AccountRow key={account.id} account={account} />
             ))}
           </Card>
           <Card title="アカウント">
-            <div className={css({ fontSize: "sm" })}>
-              <div className={css({ fontWeight: "bold" })}>{viewer.name}</div>
-              <div className={css({ color: "text.tertiary", overflowWrap: "anywhere" })}>
-                {viewer.email}
+            <div className={css({ display: "flex", alignItems: "center", gap: "3" })}>
+              <span
+                aria-hidden="true"
+                className={css({
+                  flexShrink: 0,
+                  w: "44px",
+                  h: "44px",
+                  borderRadius: "full",
+                  bg: "bg.primary.muted",
+                  color: "text.brand",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: "bold",
+                })}
+              >
+                {viewer.name.slice(0, 1)}
+              </span>
+              <div className={css({ fontSize: "sm", minW: "0" })}>
+                <div className={css({ fontWeight: "bold" })}>{viewer.name}</div>
+                <div className={css({ color: "text.tertiary", overflowWrap: "anywhere" })}>
+                  {viewer.email}
+                </div>
               </div>
             </div>
             <p
               className={css({
                 fontSize: "xs",
                 color: "text.tertiary",
-                mt: "2",
+                mt: "3",
                 lineHeight: "1.7",
               })}
             >
-              利用できる Google アカウントはサーバーの設定（ホワイトリスト）で管理しています。
+              miruka を使えるのは、登録されたふたりの Google アカウントだけです。
             </p>
             <div className={css({ mt: "3" })}>
-              <LogoutButton />
+              <LogoutButton className={cx(secondaryButton, css({ minH: "44px" }))} />
             </div>
           </Card>
         </div>
@@ -189,7 +216,7 @@ function CategorySettings({ categories }: { categories: readonly CategoryDto[] }
   return (
     <Card title="支出カテゴリ">
       <p className={css({ fontSize: "xs", color: "text.tertiary", mb: "3", lineHeight: "1.7" })}>
-        カテゴリは削除せず「使わない」にできます。使わないカテゴリも、過去に入力した金額はそのまま集計・表示されます。
+        使わなくなったカテゴリは「使わない」にすると入力欄から外れます。過去に入れた金額はそのまま残ります。
       </p>
       <ul aria-label="支出カテゴリの一覧">
         {categories.map((category, index) => (
@@ -240,10 +267,7 @@ function CategorySettings({ categories }: { categories: readonly CategoryDto[] }
                 </button>
                 <button
                   type="button"
-                  className={cx(
-                    secondaryButton,
-                    css({ minH: "36px", px: "2.5", fontSize: "xs", flexShrink: 0 }),
-                  )}
+                  className={cx(chipButton, css({ flexShrink: 0, minH: "36px", px: "3" }))}
                   disabled={command.isPending}
                   aria-label={
                     category.isActive

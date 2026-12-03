@@ -52,3 +52,53 @@ test("カテゴリ別支出を一括入力し、空欄を0円にして保存で�
   await expect(categoryField(page, "食費")).toHaveValue(food.toLocaleString("ja-JP"));
   await expect(page.getByText(/入力済み 15\/15カテゴリ/)).toBeVisible();
 });
+
+test("ホームからきょうの支出を記録でき、空欄に戻すときはアプリ内の確認が出る", async ({ page }) => {
+  await open(page, "/");
+  // 前回の実行で記録済みなら「直す」から入力欄を開く
+  const fix = page.getByRole("button", { name: "直す" });
+  if (await fix.isVisible()) await fix.click();
+  const amount = randomAmount();
+  const field = page.getByLabel(/^きょう .*の支出$/);
+  await field.fill(String(amount));
+  // 最後の欄で Enter を押すと、そのまま保存される
+  await field.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "保存しました" })).toBeVisible();
+  await expect(page.getByText("きょうの分は記録済み")).toBeVisible();
+  await expect(page.getByText(yen(amount)).first()).toBeVisible();
+
+  // 金額を消して保存しようとすると確認ダイアログが出て、やめると記録は残る
+  await page.getByRole("button", { name: "直す" }).click();
+  await page.getByLabel(/^きょう .*の支出$/).fill("");
+  await page.getByRole("button", { name: "記録する" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("未入力に戻しますか");
+  // 取り消せない操作なので、初期フォーカスは「やめる」側
+  await expect(dialog.getByRole("button", { name: "やめる" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "やめる" }).click();
+  await expect(page.getByText(yen(amount)).first()).toBeVisible();
+});
+
+test("保存していない入力があるまま移動しようとすると、確認してから移動できる", async ({ page }) => {
+  await open(page, "/expenses?month=2024-04");
+  await page.getByLabel("4/10(水)の支出").fill("1234");
+  await page
+    .getByRole("navigation", { name: "メインメニュー" })
+    .first()
+    .getByRole("link", { name: "収入" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("保存していない入力があります");
+  await dialog.getByRole("button", { name: "入力に戻る" }).click();
+  await expect(page.getByLabel("4/10(水)の支出")).toHaveValue("1,234");
+
+  await page
+    .getByRole("navigation", { name: "メインメニュー" })
+    .first()
+    .getByRole("link", { name: "収入" })
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "保存せずに移動" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "収入" })).toBeVisible();
+});

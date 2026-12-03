@@ -41,11 +41,11 @@ export function IncomeExpenseChart({
   return (
     <ChartFrame
       title={chartTitle}
-      subtitle={`${periodLabel(months)}・未入力の月は基線上の短い線`}
+      subtitle={periodLabel(months)}
       action={action}
       legend={[
-        { label: "収入（共通口座への入金）", color: "var(--series-1)" },
-        { label: "支出（日別支出の合計）", color: "var(--series-2)" },
+        { label: "収入", color: "var(--series-1)" },
+        { label: "支出", color: "var(--series-2)" },
       ]}
       table={{
         caption: "月別の収入・支出・収支",
@@ -93,7 +93,7 @@ export function BalanceChart({
   return (
     <ChartFrame
       title="収支の推移"
-      subtitle={`${periodLabel(months)}・収支 = 収入 − 支出（どちらかが未入力の月は表示しません）`}
+      subtitle={`${periodLabel(months)}・収入 − 支出`}
       action={action}
       table={{
         caption: "月別の収支",

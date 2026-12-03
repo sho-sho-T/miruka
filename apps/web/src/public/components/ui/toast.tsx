@@ -1,4 +1,4 @@
-import { Info, Undo2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Undo2 } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -14,6 +14,8 @@ import { css } from "~/styled-system/css";
 
 interface ToastOptions {
   message: string;
+  /** success: 保存できた / error: できなかった（長めに表示する） */
+  tone?: "success" | "error";
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -28,7 +30,8 @@ export function useToast() {
   return useContext(ToastContext);
 }
 
-const DURATION_MS = 5_000;
+const DURATION_MS = 4_000;
+const ERROR_DURATION_MS = 9_000;
 
 /**
  * 画面下部に固定されたバーがあれば、その上に表示する。
@@ -45,7 +48,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), DURATION_MS);
+    const timer = setTimeout(
+      () => setToast(null),
+      toast.tone === "error" ? ERROR_DURATION_MS : DURATION_MS,
+    );
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -61,7 +67,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           position: "fixed",
           left: "0",
           right: "0",
-          bottom: "calc(var(--app-bottom-inset, env(safe-area-inset-bottom, 0px)) + 12px)",
+          // スマホでは上（ヘッダーの下）に出す。下は保存バーとボトムナビゲーションが使っている
+          top: { base: "calc(60px + env(safe-area-inset-top, 0px))", lg: "auto" },
+          bottom: { base: "auto", lg: "24px" },
           display: "flex",
           justifyContent: "center",
           px: "4",
@@ -92,8 +100,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animation: "toastIn token(durations.slow) token(easings.emphasized)",
             })}
           >
-            <Info size={18} aria-hidden="true" className={css({ flexShrink: 0, opacity: 0.7 })} />
-            <span className={css({ flex: "1", minW: "0", wordBreak: "break-all" })}>
+            {toast.tone === "error" ? (
+              <AlertCircle
+                size={20}
+                aria-hidden="true"
+                className={css({
+                  flexShrink: 0,
+                  color: { base: "accent.300", _osDark: "accent.700" },
+                })}
+              />
+            ) : (
+              <CheckCircle2
+                size={20}
+                aria-hidden="true"
+                className={css({
+                  flexShrink: 0,
+                  color: { base: "primary.300", _osDark: "primary.600" },
+                  animation: "checkPop token(durations.slow) token(easings.emphasized)",
+                })}
+              />
+            )}
+            <span className={css({ flex: "1", minW: "0", overflowWrap: "anywhere" })}>
               {toast.message}
             </span>
             {toast.actionLabel && (

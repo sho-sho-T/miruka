@@ -76,13 +76,24 @@ function LoginPage() {
         })}
       >
         <div>
+          <svg
+            width="72"
+            height="72"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+            className={css({ mx: "auto", mb: "4" })}
+          >
+            <rect width="64" height="64" rx="15" fill="#105537" />
+            <circle cx="25" cy="32" r="13" fill="#a8e6c4" />
+            <circle cx="39" cy="32" r="13" fill="#ffd060" fillOpacity=".92" />
+          </svg>
           <h1 className={css({ fontSize: "3xl", fontWeight: "bold", letterSpacing: "-0.02em" })}>
             miruka
           </h1>
           <p
-            className={css({ mt: "2", color: "text.secondary", fontSize: "sm", lineHeight: "1.8" })}
+            className={css({ mt: "2", color: "text.secondary", fontSize: "md", lineHeight: "1.8" })}
           >
-            ふたりのお金の現在地を、いつでも確認できるように。
+            ふたりのお金を、いっしょに見る。
           </p>
         </div>
         {denied && (
@@ -106,7 +117,7 @@ function LoginPage() {
         </button>
         {denied && <LogoutButton className={cx(secondaryButton, css({ w: "100%" }))} />}
         <p className={css({ fontSize: "xs", color: "text.tertiary" })}>
-          登録された2つのアカウントだけが利用できます。
+          登録されたふたりの Google アカウントだけが使えます。
         </p>
       </div>
     </main>

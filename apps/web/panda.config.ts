@@ -50,7 +50,8 @@ export default defineConfig({
             200: { value: "#dde1db" },
             300: { value: "#c9cec7" },
             400: { value: "#a2a9a4" },
-            500: { value: "#767e79" },
+            450: { value: "#8a918c" },
+            500: { value: "#666e69" },
             600: { value: "#4d5651" },
             700: { value: "#3a423e" },
             750: { value: "#2c3430" },
@@ -146,6 +147,8 @@ export default defineConfig({
                 value: { base: "{colors.accent.50}", _osDark: "rgba(245, 165, 36, 0.14)" },
               },
             },
+            // ホームの資産カード（アプリの顔になる面）
+            hero: { value: { base: "{colors.primary.800}", _osDark: "#0f3a28" } },
           },
           text: {
             primary: { value: { base: "{colors.neutral.900}", _osDark: "{colors.neutral.100}" } },
@@ -156,6 +159,11 @@ export default defineConfig({
             onPrimary: { value: "{colors.neutral.0}" },
             brand: { value: { base: "{colors.primary.700}", _osDark: "{colors.primary.300}" } },
             accent: { value: { base: "{colors.accent.700}", _osDark: "{colors.accent.300}" } },
+            // マイナスの金額。エラーの赤は使わず、落ち着いた色で「気づく」程度に留める
+            minus: { value: { base: "#a2501c", _osDark: "#f0a777" } },
+            placeholder: {
+              value: { base: "{colors.neutral.450}", _osDark: "{colors.neutral.500}" },
+            },
             link: {
               DEFAULT: { value: { base: "{colors.primary.700}", _osDark: "{colors.primary.300}" } },
               hover: { value: { base: "{colors.primary.800}", _osDark: "{colors.primary.200}" } },
@@ -195,6 +203,11 @@ export default defineConfig({
         riseIn: {
           from: { opacity: "0", transform: "translateY(6px)" },
           to: { opacity: "1", transform: "translateY(0)" },
+        },
+        progressSlide: {
+          "0%": { transform: "translateX(-100%)" },
+          "60%": { transform: "translateX(-20%)" },
+          "100%": { transform: "translateX(0%)" },
         },
         checkPop: {
           "0%": { transform: "scale(0.6)" },

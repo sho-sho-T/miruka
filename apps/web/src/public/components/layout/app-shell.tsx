@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowDownToLine, FileText, Home, Landmark, LogOut, Settings, Wallet } from "lucide-react";
+import { BookHeart, Coins, Home, LogOut, PiggyBank, Receipt, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Viewer } from "~/server/auth/auth-session";
@@ -10,10 +11,10 @@ type NavPath = "/" | "/expenses" | "/income" | "/assets" | "/report" | "/setting
 
 const NAV_ITEMS: readonly { to: NavPath; label: string; icon: LucideIcon; mobile: boolean }[] = [
   { to: "/", label: "ホーム", icon: Home, mobile: true },
-  { to: "/expenses", label: "支出", icon: Wallet, mobile: true },
-  { to: "/income", label: "収入", icon: ArrowDownToLine, mobile: true },
-  { to: "/assets", label: "資産", icon: Landmark, mobile: true },
-  { to: "/report", label: "レポート", icon: FileText, mobile: true },
+  { to: "/expenses", label: "支出", icon: Receipt, mobile: true },
+  { to: "/income", label: "収入", icon: Coins, mobile: true },
+  { to: "/assets", label: "資産", icon: PiggyBank, mobile: true },
+  { to: "/report", label: "ふりかえり", icon: BookHeart, mobile: true },
   { to: "/settings", label: "設定", icon: Settings, mobile: false },
 ];
 
@@ -23,6 +24,29 @@ function useMonthSearch(): { month?: string } {
     select: (state) => (state.location.search as { month?: unknown }).month,
   });
   return typeof month === "string" ? { month } : {};
+}
+
+/** ロゴ。重なる2つの円は「ふたりで同じものを見る」を表す */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <span className={css({ display: "inline-flex", alignItems: "center", gap: "2" })}>
+      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="15" fill="#105537" />
+        <circle cx="25" cy="32" r="13" fill="#a8e6c4" />
+        <circle cx="39" cy="32" r="13" fill="#ffd060" fillOpacity=".92" />
+      </svg>
+      <span
+        className={css({
+          fontSize: size >= 28 ? "xl" : "lg",
+          fontWeight: "bold",
+          letterSpacing: "-0.02em",
+          color: "text.primary",
+        })}
+      >
+        miruka
+      </span>
+    </span>
+  );
 }
 
 /** ログアウト（Auth.js の signout に POST する） */
@@ -38,6 +62,52 @@ export function LogoutButton({ className }: { className?: string }) {
   );
 }
 
+/**
+ * 画面の移動中に上端へ細い進捗バーを出す。
+ * 一瞬で終わる移動ではちらつかないよう、少し待ってから表示する。
+ */
+function NavigationProgress() {
+  const loading = useRouterState({ select: (state) => state.status === "pending" });
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setVisible(false);
+      return;
+    }
+    const timer = setTimeout(() => setVisible(true), 180);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  if (!visible) return null;
+  return (
+    <div
+      role="progressbar"
+      aria-label="読み込み中"
+      className={cx(
+        "no-print",
+        css({
+          position: "fixed",
+          top: "0",
+          left: "0",
+          right: "0",
+          h: "3px",
+          zIndex: 80,
+          overflow: "hidden",
+          pointerEvents: "none",
+        }),
+      )}
+    >
+      <div
+        className={css({
+          h: "100%",
+          bg: "bg.primary",
+          transformOrigin: "left",
+          animation: "progressSlide 1.6s token(easings.standard) forwards",
+        })}
+      />
+    </div>
+  );
+}
+
 const sidebarLink = css({
   display: "flex",
   alignItems: "center",
@@ -49,6 +119,8 @@ const sidebarLink = css({
   fontWeight: "bold",
   fontSize: "sm",
   textDecoration: "none",
+  transitionProperty: "background-color, color",
+  transitionDuration: "fast",
   _hover: { bg: "bg.muted", color: "text.primary" },
   "&[data-status=active]": { bg: "bg.primary.subtle", color: "text.brand" },
 });
@@ -63,6 +135,32 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
         gridTemplateColumns: { lg: "232px 1fr" },
       })}
     >
+      <a
+        href="#main"
+        className={cx(
+          "no-print",
+          css({
+            position: "fixed",
+            top: "2",
+            left: "2",
+            zIndex: 90,
+            px: "4",
+            py: "2.5",
+            borderRadius: "md",
+            bg: "bg.inverse",
+            color: "text.inverse",
+            fontSize: "sm",
+            fontWeight: "bold",
+            textDecoration: "none",
+            transform: "translateY(-200%)",
+            _focusVisible: { transform: "translateY(0)", color: "text.inverse" },
+          }),
+        )}
+      >
+        本文へ移動
+      </a>
+      <NavigationProgress />
+
       {/* PC: サイドバー */}
       <aside
         className={cx(
@@ -84,17 +182,10 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
         <Link
           to="/"
           search={search}
-          className={css({
-            px: "3",
-            pb: "4",
-            fontSize: "xl",
-            fontWeight: "bold",
-            color: "text.primary",
-            textDecoration: "none",
-            letterSpacing: "-0.02em",
-          })}
+          aria-label="miruka ホーム"
+          className={css({ px: "3", pb: "5", textDecoration: "none" })}
         >
-          miruka
+          <Logo />
         </Link>
         <nav
           aria-label="メインメニュー"
@@ -117,17 +208,42 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           className={css({
             mt: "auto",
             px: "3",
-            fontSize: "xs",
-            color: "text.tertiary",
             display: "flex",
             flexDirection: "column",
             gap: "2",
           })}
         >
-          <div>
-            <div className={css({ fontWeight: "bold", color: "text.secondary", fontSize: "sm" })}>
+          <div className={css({ display: "flex", alignItems: "center", gap: "2", minW: "0" })}>
+            <span
+              aria-hidden="true"
+              className={css({
+                flexShrink: 0,
+                w: "32px",
+                h: "32px",
+                borderRadius: "full",
+                bg: "bg.primary.muted",
+                color: "text.brand",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "sm",
+                fontWeight: "bold",
+              })}
+            >
+              {viewer.name.slice(0, 1)}
+            </span>
+            <span
+              className={css({
+                fontWeight: "bold",
+                color: "text.secondary",
+                fontSize: "sm",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              })}
+            >
               {viewer.name}
-            </div>
+            </span>
           </div>
           <LogoutButton
             className={css({
@@ -139,6 +255,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
               border: "none",
               bg: "transparent",
               color: "text.secondary",
+              fontSize: "sm",
               fontWeight: "bold",
               cursor: "pointer",
               _hover: { color: "text.primary" },
@@ -157,7 +274,8 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
             position: "sticky",
             top: "0",
             zIndex: 30,
-            px: "4",
+            pl: "4",
+            pr: "2",
             pt: "env(safe-area-inset-top, 0px)",
             minH: "calc(52px + env(safe-area-inset-top, 0px))",
             bg: "bg.glass",
@@ -169,14 +287,10 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
         <Link
           to="/"
           search={search}
-          className={css({
-            fontSize: "lg",
-            fontWeight: "bold",
-            color: "text.primary",
-            textDecoration: "none",
-          })}
+          aria-label="miruka ホーム"
+          className={css({ textDecoration: "none", display: "inline-flex" })}
         >
-          miruka
+          <Logo size={24} />
         </Link>
         <Link
           to="/settings"
@@ -191,7 +305,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
             borderRadius: "full",
             color: "text.secondary",
             _hover: { bg: "bg.muted" },
-            "&[data-status=active]": { color: "text.brand" },
+            "&[data-status=active]": { color: "text.brand", bg: "bg.primary.subtle" },
           })}
         >
           <Settings size={22} aria-hidden="true" />
@@ -199,14 +313,17 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
       </header>
 
       <main
+        id="main"
+        tabIndex={-1}
         className={css({
           minW: "0",
           w: "100%",
-          maxW: "1200px",
+          maxW: "1160px",
           mx: "auto",
           px: { base: "4", md: "6", lg: "8" },
           pt: { base: "4", lg: "8" },
-          pb: { base: "calc(96px + env(safe-area-inset-bottom, 0px))", lg: "12" },
+          pb: { base: "calc(104px + env(safe-area-inset-bottom, 0px))", lg: "12" },
+          outline: "none",
           "@media print": { p: "0", maxW: "none" },
         })}
       >
@@ -226,15 +343,13 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
             right: "0",
             bottom: "0",
             zIndex: 40,
+            px: "1",
             pb: "env(safe-area-inset-bottom, 0px)",
             bg: "bg.glass",
             backdropFilter: "saturate(180%) blur(16px)",
             borderTop: "1px solid token(colors.border.subtle)",
           }),
         )}
-        style={{
-          ["--app-bottom-inset" as string]: "calc(64px + env(safe-area-inset-bottom, 0px))",
-        }}
       >
         {NAV_ITEMS.filter((item) => item.mobile).map(({ to, label, icon: Icon }) => (
           <Link
@@ -248,15 +363,32 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
               alignItems: "center",
               justifyContent: "center",
               gap: "0.5",
-              minH: "60px",
-              fontSize: "10px",
+              minH: "64px",
+              fontSize: "11px",
               fontWeight: "bold",
-              color: "text.tertiary",
+              color: "text.secondary",
               textDecoration: "none",
-              "&[data-status=active]": { color: "text.brand" },
+              "& > span:first-child": {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                w: "52px",
+                h: "30px",
+                borderRadius: "full",
+                transitionProperty: "background-color, transform",
+                transitionDuration: "normal",
+                transitionTimingFunction: "standard",
+              },
+              _active: { "& > span:first-child": { transform: "scale(0.92)" } },
+              "&[data-status=active]": {
+                color: "text.brand",
+                "& > span:first-child": { bg: "bg.primary.muted" },
+              },
             })}
           >
-            <Icon size={22} aria-hidden="true" />
+            <span>
+              <Icon size={22} aria-hidden="true" />
+            </span>
             {label}
           </Link>
         ))}

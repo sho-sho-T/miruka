@@ -49,7 +49,11 @@ function IncomePage() {
 
   return (
     <>
-      <PageHeader title="収入" month={month} description="共通口座に入ったお金（月ごとの合計）" />
+      <PageHeader
+        title="収入"
+        month={month}
+        description="共通口座に入ってきたお金。月に1回、合計を入れるだけです"
+      />
       <div
         className={css({
           display: "grid",
@@ -75,10 +79,10 @@ function IncomePage() {
             })}
           >
             <Stat label="収入">
-              <Amount value={summary.income} />
+              <Amount value={summary.income} emptyLabel="これから" />
             </Stat>
             <Stat label="支出">
-              <Amount value={summary.expense} />
+              <Amount value={summary.expense} emptyLabel="これから" />
             </Stat>
             <Stat label="収支">
               <Amount value={summary.balance} signed emptyLabel="—" />
@@ -87,7 +91,7 @@ function IncomePage() {
           <p
             className={css({ fontSize: "xs", color: "text.tertiary", mt: "3", lineHeight: "1.7" })}
           >
-            収支は共通家計の収支です。引き落とし日の違いなどにより、口座残高の増減とは一致しないことがあります。
+            収入から支出を引いた金額です。引き落とし日のずれなどで、口座残高の増減とは少し違うことがあります。
           </p>
         </Card>
         <Card className={css({ gridColumn: { lg: "1 / -1" } })}>

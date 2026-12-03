@@ -101,8 +101,11 @@ export function ChartFrame({
   action,
   children,
   className,
+  hideHeader,
 }: {
   title: string;
+  /** カードの見出しと重なるとき、見出しを画面には出さない（読み上げには残す） */
+  hideHeader?: boolean;
   subtitle?: ReactNode;
   legend?: readonly LegendItem[];
   table?: ChartTable;
@@ -118,7 +121,11 @@ export function ChartFrame({
       )}
     >
       <figcaption
-        className={css({ display: "flex", alignItems: "flex-start", gap: "2", flexWrap: "wrap" })}
+        className={
+          hideHeader
+            ? css({ srOnly: true })
+            : css({ display: "flex", alignItems: "flex-start", gap: "2", flexWrap: "wrap" })
+        }
       >
         <div className={css({ flex: "1 1 220px", minW: "0" })}>
           <h3 className={css({ fontSize: "sm", fontWeight: "bold", color: "text.primary" })}>
@@ -137,14 +144,14 @@ export function ChartFrame({
           <summary
             className={css({
               cursor: "pointer",
-              minH: "32px",
+              minH: "36px",
               display: "inline-flex",
               alignItems: "center",
               color: "text.link",
               fontWeight: "bold",
             })}
           >
-            表で見る
+            数字を表で見る
           </summary>
           <DataTable table={table} />
         </details>

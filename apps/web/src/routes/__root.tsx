@@ -7,8 +7,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { FullPageMessage } from "~/public/components/ui/full-page-message";
+import { primaryButton } from "~/public/components/ui/primitives";
 import type { RouterContext } from "~/public/lib/router-context";
-import { css } from "~/styled-system/css";
 
 import globalCss from "~/styles/global.css?url";
 
@@ -19,9 +20,15 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "light dark" },
       { name: "robots", content: "noindex, nofollow" },
+      { name: "theme-color", content: "#f6f7f4", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0e1210", media: "(prefers-color-scheme: dark)" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "miruka" },
       { title: "miruka" },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -50,20 +57,14 @@ function RootComponent() {
 
 function NotFound() {
   return (
-    <main
-      className={css({
-        minH: "60dvh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "3",
-        p: "6",
-      })}
+    <FullPageMessage
+      title="このページは見つかりませんでした"
+      description="URL が変わったか、入力に間違いがあるかもしれません。"
     >
-      <h1 className={css({ fontSize: "xl", fontWeight: "bold" })}>ページが見つかりません</h1>
-      <Link to="/">ホームへ戻る</Link>
-    </main>
+      <Link to="/" className={primaryButton}>
+        ホームへ戻る
+      </Link>
+    </FullPageMessage>
   );
 }
 

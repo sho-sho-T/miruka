@@ -12,7 +12,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDashed,
-  Clock3,
+  Info,
+  PenLine,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -45,7 +46,7 @@ export function Amount({
       className={cx(
         css({
           fontVariantNumeric: "tabular-nums",
-          color: signed && value < 0 ? "error.text" : undefined,
+          color: signed && value < 0 ? "text.minus" : undefined,
         }),
         className,
       )}
@@ -59,9 +60,9 @@ const statusConfig: Record<
   EntryStatus,
   { label: string; icon: LucideIcon; tone: "neutral" | "warning" | "success" }
 > = {
-  empty: { label: "未入力", icon: CircleDashed, tone: "neutral" },
-  partial: { label: "入力途中", icon: Clock3, tone: "warning" },
-  complete: { label: "入力完了", icon: CheckCircle2, tone: "success" },
+  empty: { label: "これから", icon: CircleDashed, tone: "neutral" },
+  partial: { label: "記録中", icon: PenLine, tone: "neutral" },
+  complete: { label: "そろいました", icon: CheckCircle2, tone: "success" },
 };
 
 /** 状態をアイコン + 文字で示す（色だけに頼らない） */
@@ -138,7 +139,11 @@ export function Notice({
         ...style,
       })}
     >
-      <AlertTriangle size={16} aria-hidden="true" className={css({ flexShrink: 0, mt: "0.5" })} />
+      {tone === "info" ? (
+        <Info size={16} aria-hidden="true" className={css({ flexShrink: 0, mt: "0.5" })} />
+      ) : (
+        <AlertTriangle size={16} aria-hidden="true" className={css({ flexShrink: 0, mt: "0.5" })} />
+      )}
       <div>{children}</div>
     </div>
   );
@@ -146,11 +151,38 @@ export function Notice({
 
 export const cardClass = css({
   bg: "bg.surface",
-  borderRadius: "lg",
+  borderRadius: "xl",
   boxShadow: "0 0 0 1px token(colors.border.subtle), 0 1px 2px rgba(16, 24, 20, 0.04)",
   p: { base: "4", md: "5" },
   minW: "0",
 });
+
+/** 進み具合のバー。値は文字でも併記すること（色と長さだけに頼らない） */
+export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const ratio = max <= 0 ? 0 : Math.min(1, value / max);
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={Math.min(value, max)}
+      className={css({ h: "6px", borderRadius: "full", bg: "bg.muted", overflow: "hidden" })}
+    >
+      <div
+        style={{ width: `${ratio * 100}%` }}
+        className={css({
+          h: "100%",
+          borderRadius: "full",
+          bg: ratio >= 1 ? "primary.500" : "primary.400",
+          transitionProperty: "width",
+          transitionDuration: "slow",
+          transitionTimingFunction: "emphasized",
+        })}
+      />
+    </div>
+  );
+}
 
 export function Card({
   title,
@@ -178,7 +210,9 @@ export function Card({
           })}
         >
           {title && (
-            <h2 className={css({ fontSize: "md", fontWeight: "bold", flex: "1" })}>{title}</h2>
+            <h2 className={css({ fontSize: "md", fontWeight: "bold", flex: "1", minW: "0" })}>
+              {title}
+            </h2>
           )}
           {action}
         </div>
@@ -199,8 +233,11 @@ const switchButton = css({
   bg: "transparent",
   color: "text.secondary",
   cursor: "pointer",
+  transitionProperty: "background-color, transform",
+  transitionDuration: "fast",
   _hover: { bg: "bg.muted", color: "text.primary" },
-  _disabled: { opacity: 0.3, cursor: "not-allowed" },
+  _active: { transform: "scale(0.92)" },
+  _disabled: { opacity: 0.3, cursor: "not-allowed", transform: "none" },
 });
 
 /**
@@ -336,7 +373,7 @@ export function RangeToggle({
             fontWeight: "bold",
             cursor: "pointer",
             bg: value === option ? "bg.raised" : "transparent",
-            color: value === option ? "text.primary" : "text.tertiary",
+            color: value === option ? "text.primary" : "text.secondary",
             boxShadow: value === option ? "1" : "none",
           })}
         >
@@ -363,27 +400,42 @@ export function PageHeader({
     <header
       className={cx(
         "no-print",
-        css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3", mb: "4" }),
+        css({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: "3",
+          rowGap: "2",
+          mb: "4",
+        }),
       )}
     >
-      <div className={css({ flex: "1 1 200px", minW: "0" })}>
-        <h1
-          className={css({
-            fontSize: { base: "xl", md: "2xl" },
-            fontWeight: "bold",
-            letterSpacing: "-0.01em",
-          })}
-        >
-          {title}
-        </h1>
-        {description && (
-          <p className={css({ fontSize: "sm", color: "text.tertiary", mt: "0.5" })}>
-            {description}
-          </p>
-        )}
-      </div>
+      <h1
+        className={css({
+          flex: "1 1 120px",
+          minW: "0",
+          fontSize: { base: "2xl", md: "3xl" },
+          fontWeight: "bold",
+          letterSpacing: "-0.01em",
+          lineHeight: "1.3",
+        })}
+      >
+        {title}
+      </h1>
       {month && <MonthSwitcher month={month} />}
       {actions}
+      {description && (
+        <p
+          className={css({
+            flex: "1 1 100%",
+            fontSize: "sm",
+            color: "text.secondary",
+            lineHeight: "1.6",
+          })}
+        >
+          {description}
+        </p>
+      )}
     </header>
   );
 }

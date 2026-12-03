@@ -1,4 +1,5 @@
 import {
+  addMonths,
   currentYearMonth,
   lastDayOfMonth,
   type AssetOverviewDto,
@@ -43,10 +44,11 @@ function AssetsPage() {
 
   return (
     <>
-      <PageHeader title="資産" month={month} description="共通口座（メイン・貯蓄用）の残高" />
+      <PageHeader title="資産" month={month} description="ふたりの共通口座の残高と、その増え方" />
       <AssetsContent
         key={month}
         assets={assets}
+        month={month}
         defaultDate={defaultDate}
         rangeToggle={
           <RangeToggle
@@ -61,35 +63,56 @@ function AssetsPage() {
   );
 }
 
+/** スマホでは1列に並べ直すため、列の入れ物を消して order で順番を決める */
+const column = css({
+  display: { base: "contents", lg: "flex" },
+  flexDirection: "column",
+  gap: "4",
+  minW: "0",
+});
+
 function AssetsContent({
   assets,
+  month,
   defaultDate,
   rangeToggle,
 }: {
   assets: AssetOverviewDto;
+  month: string;
   defaultDate: string;
   rangeToggle: ReactNode;
 }) {
   const [date, setDate] = useState(defaultDate);
   const [main, savings] = assets.accounts;
+  const hasMonthEnds = assets.monthEnds.some((m) => m.balances.some((b) => b.amount !== null));
+  // 今月を見ているときは「きょう」と「先月末」、過去の月はその月の末日をワンタップで選べるようにする
+  const shortcutDates =
+    month === currentYearMonth()
+      ? [assets.today, lastDayOfMonth(addMonths(month, -1))]
+      : [lastDayOfMonth(month)];
 
   return (
-    <>
-      <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 3fr) minmax(320px, 2fr)" },
-          gap: "4",
-          alignItems: "start",
-        })}
-      >
-        <div className={css({ display: "flex", flexDirection: "column", gap: "4", minW: "0" })}>
+    <div
+      className={css({
+        display: "grid",
+        gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 3fr) minmax(320px, 2fr)" },
+        gap: "4",
+        alignItems: "start",
+      })}
+    >
+      <div className={column}>
+        <div className={css({ order: { base: 1, lg: "initial" } })}>
           <AssetHero assets={assets} />
-          <Card>
+        </div>
+        {hasMonthEnds && (
+          <Card className={css({ order: { base: 3, lg: "initial" } })}>
             <AssetTotalChart assets={assets} action={rangeToggle} />
           </Card>
+        )}
+        {hasMonthEnds && (
           <div
             className={css({
+              order: { base: 4, lg: "initial" },
               display: "grid",
               gridTemplateColumns: { base: "minmax(0, 1fr)", md: "1fr 1fr" },
               gap: "4",
@@ -106,27 +129,35 @@ function AssetsContent({
               </Card>
             )}
           </div>
+        )}
+        <div className={css({ order: { base: 5, lg: "initial" } })}>
           <MonthEndTable assets={assets} />
         </div>
-        <div className={css({ display: "flex", flexDirection: "column", gap: "4", minW: "0" })}>
+      </div>
+      <div className={column}>
+        {/* スマホでは合計のすぐ下に置く（開いてすぐ記録できるように） */}
+        <div
+          id="record"
+          className={css({ order: { base: 2, lg: "initial" }, scrollMarginTop: "72px" })}
+        >
           <BalanceForm
             key={date}
             assets={assets}
-            defaultDate={defaultDate}
+            shortcutDates={shortcutDates}
             date={date}
             onDateChange={setDate}
           />
+        </div>
+        <div className={css({ order: { base: 6, lg: "initial" } })}>
           <BalanceHistory
             assets={assets}
             onEdit={(next) => {
               setDate(next);
-              document
-                .getElementById("balance-date")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              document.getElementById("record")?.scrollIntoView({ behavior: "smooth" });
             }}
           />
         </div>
       </div>
-    </>
+    </div>
   );
 }

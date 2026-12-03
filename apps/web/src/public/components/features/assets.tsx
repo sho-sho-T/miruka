@@ -7,18 +7,14 @@ import {
   type MonthEndBalanceDto,
 } from "@contracts/household-public";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { ChartFrame } from "~/public/components/charts/chart-frame";
 import { LineChart } from "~/public/components/charts/line-chart";
-import { Amount, Card, Notice, Pill } from "~/public/components/ui/household";
-import {
-  IconButton,
-  primaryButton,
-  secondaryButton,
-  textInputStyle,
-} from "~/public/components/ui/primitives";
+import { useConfirm } from "~/public/components/ui/confirm";
+import { Amount, Card, Pill } from "~/public/components/ui/household";
+import { IconButton, primaryButton, secondaryButton } from "~/public/components/ui/primitives";
 import { useUnsavedGuard } from "~/public/hooks/use-unsaved-guard";
 import {
   amountToInput,
@@ -34,6 +30,22 @@ import { css, cx } from "~/styled-system/css";
 import { AmountField } from "./amount-field";
 import { useAmountDrafts } from "./use-amount-drafts";
 
+const dateInput = css({
+  minH: "44px",
+  px: "3",
+  border: "1px solid",
+  borderColor: "border.default",
+  borderRadius: "md",
+  fontSize: "16px",
+  bg: "bg.raised",
+  color: "text.primary",
+  _focus: {
+    outline: "none",
+    borderColor: "border.focus",
+    boxShadow: "0 0 0 3px token(colors.bg.primary.muted)",
+  },
+});
+
 function accountName(accounts: readonly AccountDto[], id: string) {
   return accounts.find((a) => a.id === id)?.name ?? id;
 }
@@ -42,7 +54,7 @@ function kindLabel(account: AccountDto) {
   return account.kind === "main" ? "メイン口座" : "貯蓄用口座";
 }
 
-/** 現在の共通資産（各口座の最新の記録）。選択月の月末残高とは別に表示する */
+/** 現在の共通資産（各口座の最新の記録）。選択月の月末残高とは別に表示する。アプリの顔になるカード */
 export function AssetHero({
   assets,
   linkToAssets,
@@ -52,154 +64,238 @@ export function AssetHero({
 }) {
   const { latest, accounts } = assets;
   const missing = latest.missingAccountIds.map((id) => accountName(accounts, id));
+  const nothingYet = latest.records.every((r) => r.record === null);
+  const change = assets.changeFromPreviousMonthEnd;
+  const soft = css({ color: "rgba(255, 255, 255, 0.78)" });
   return (
     <section
       aria-labelledby="asset-hero-title"
       className={css({
+        position: "relative",
+        overflow: "hidden",
         borderRadius: "xl",
         p: { base: "5", md: "6" },
-        bg: "bg.surface",
-        boxShadow: "0 0 0 1px token(colors.border.subtle), 0 4px 16px -8px rgba(16, 24, 20, 0.12)",
+        bg: "bg.hero",
+        color: "white",
+        boxShadow: "0 8px 24px -12px rgba(16, 85, 55, 0.55)",
+        "@media print": { bg: "white", color: "black", boxShadow: "none" },
       })}
     >
-      <div className={css({ display: "flex", alignItems: "center", gap: "2" })}>
-        <h2
-          id="asset-hero-title"
-          className={css({
-            fontSize: "sm",
-            fontWeight: "bold",
-            color: "text.secondary",
-            flex: "1",
-          })}
-        >
-          いまの共通資産合計
-          <span
-            className={css({
-              fontWeight: "normal",
-              color: "text.tertiary",
-              ml: "1.5",
-              fontSize: "xs",
-            })}
+      {/* ロゴと同じ「重なる2つの円」を背景にうっすら置く */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 120"
+        className={css({
+          position: "absolute",
+          right: "-30px",
+          top: "-24px",
+          w: "240px",
+          opacity: 0.12,
+          pointerEvents: "none",
+        })}
+      >
+        <circle cx="70" cy="60" r="56" fill="#a8e6c4" />
+        <circle cx="130" cy="60" r="56" fill="#ffd060" />
+      </svg>
+      <div className={css({ position: "relative" })}>
+        <div className={css({ display: "flex", alignItems: "center", gap: "2" })}>
+          <h2
+            id="asset-hero-title"
+            className={cx(soft, css({ fontSize: "sm", fontWeight: "bold", flex: "1" }))}
           >
-            （各口座の最新の記録）
-          </span>
-        </h2>
-        {linkToAssets && (
-          <Link
-            to="/assets"
-            className={cx(
-              "no-print",
-              css({
-                fontSize: "xs",
-                fontWeight: "bold",
-                display: "inline-flex",
-                alignItems: "center",
-                minH: "32px",
-              }),
+            いまの共通資産合計
+          </h2>
+          {linkToAssets && !nothingYet && (
+            <Link
+              to="/assets"
+              className={cx(
+                "no-print",
+                css({
+                  fontSize: "xs",
+                  fontWeight: "bold",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minH: "36px",
+                  pl: "3",
+                  pr: "2",
+                  borderRadius: "full",
+                  bg: "rgba(255, 255, 255, 0.14)",
+                  color: "white",
+                  textDecoration: "none",
+                  _hover: { bg: "rgba(255, 255, 255, 0.22)", color: "white" },
+                }),
+              )}
+            >
+              くわしく
+              <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+
+        {nothingYet ? (
+          <div className={css({ mt: "3" })}>
+            <p
+              data-testid="asset-total"
+              className={css({ fontSize: "xl", fontWeight: "bold", lineHeight: "1.5" })}
+            >
+              ふたりの現在地を、ここに。
+            </p>
+            <p className={cx(soft, css({ fontSize: "sm", mt: "1.5", lineHeight: "1.8" }))}>
+              銀行アプリに出ている残高を2つ写すだけで、共通資産の合計と増え方が見えるようになります。
+            </p>
+            {linkToAssets && (
+              <Link
+                to="/assets"
+                hash="record"
+                className={cx(
+                  "no-print",
+                  css({
+                    mt: "4",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "1",
+                    minH: "48px",
+                    px: "5",
+                    borderRadius: "md",
+                    bg: "white",
+                    color: "primary.800",
+                    fontWeight: "bold",
+                    textDecoration: "none",
+                    _hover: { bg: "primary.50", color: "primary.800" },
+                    _active: { transform: "scale(0.97)" },
+                  }),
+                )}
+              >
+                残高を記録する
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
             )}
-          >
-            資産を見る
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-      <div
-        data-testid="asset-total"
-        className={css({
-          fontSize: { base: "2.25rem", md: "3rem" },
-          fontWeight: "bold",
-          letterSpacing: "-0.02em",
-          lineHeight: "1.2",
-          mt: "1",
-        })}
-      >
-        {latest.total === null ? (
-          <span className={css({ color: "text.tertiary", fontSize: "xl" })}>未登録</span>
+          </div>
         ) : (
-          formatYen(latest.total)
-        )}
-      </div>
-      <div
-        className={css({
-          mt: "1",
-          fontSize: "sm",
-          color: "text.secondary",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "2",
-          alignItems: "center",
-        })}
-      >
-        {assets.changeFromPreviousMonthEnd !== null ? (
           <>
-            <span>
-              前月末（{formatMonthDay(lastDayOfMonth(assets.previousMonthEnd.month))}）から
-            </span>
-            <strong
+            <div
+              data-testid="asset-total"
               className={css({
-                color: assets.changeFromPreviousMonthEnd < 0 ? "error.text" : "text.primary",
+                fontSize: { base: "2.5rem", md: "3rem" },
+                fontWeight: "bold",
+                letterSpacing: "-0.02em",
+                lineHeight: "1.2",
+                mt: "1",
+                fontVariantNumeric: "tabular-nums",
               })}
             >
-              {formatSignedYen(assets.changeFromPreviousMonthEnd)}
-            </strong>
-          </>
-        ) : (
-          <span className={css({ color: "text.tertiary" })}>
-            前月末の残高が揃っていないため、増減は表示できません
-          </span>
-        )}
-      </div>
-      <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: { base: "1fr", sm: "1fr 1fr" },
-          gap: "3",
-          mt: "4",
-        })}
-      >
-        {latest.records.map(({ accountId, record }) => {
-          const account = accounts.find((a) => a.id === accountId)!;
-          return (
-            <div
-              key={accountId}
-              className={css({ bg: "bg.subtle", borderRadius: "md", p: "3", minW: "0" })}
-            >
-              <div className={css({ fontSize: "xs", color: "text.tertiary", fontWeight: "bold" })}>
-                {kindLabel(account)}
-              </div>
+              {latest.total === null ? (
+                <span className={css({ fontSize: "2xl" })}>あと1口座で合計が出ます</span>
+              ) : (
+                <>
+                  {formatYen(latest.total).replace("円", "")}
+                  <span className={css({ fontSize: "0.5em", ml: "1", fontWeight: "bold" })}>
+                    円
+                  </span>
+                </>
+              )}
+            </div>
+            {change !== null && (
               <div
                 className={css({
+                  mt: "2",
+                  display: "inline-flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "1.5",
+                  px: "3",
+                  py: "1",
+                  borderRadius: "full",
+                  bg: "rgba(255, 255, 255, 0.14)",
                   fontSize: "sm",
-                  color: "text.secondary",
-                  overflowWrap: "anywhere",
                 })}
               >
-                {account.name}
+                {change >= 0 ? (
+                  <TrendingUp size={16} aria-hidden="true" />
+                ) : (
+                  <TrendingDown size={16} aria-hidden="true" />
+                )}
+                <span>
+                  先月末（{formatMonthDay(lastDayOfMonth(assets.previousMonthEnd.month))}）から
+                </span>
+                <strong className={css({ fontVariantNumeric: "tabular-nums" })}>
+                  {formatSignedYen(change)}
+                </strong>
               </div>
-              <div className={css({ fontSize: "xl", fontWeight: "bold", mt: "1" })}>
-                <Amount value={record?.amount} emptyLabel="未登録" />
-              </div>
-              <div className={css({ fontSize: "xs", color: "text.tertiary" })}>
-                {record ? `${formatDateShort(record.date)} 時点` : "残高が記録されていません"}
-              </div>
-            </div>
-          );
-        })}
+            )}
+            <ul
+              className={css({
+                listStyle: "none",
+                display: "grid",
+                gridTemplateColumns: { base: "1fr", sm: "1fr 1fr" },
+                gap: "2",
+                mt: "4",
+              })}
+            >
+              {latest.records.map(({ accountId, record }) => {
+                const account = accounts.find((a) => a.id === accountId)!;
+                return (
+                  <li
+                    key={accountId}
+                    className={css({
+                      bg: "rgba(255, 255, 255, 0.1)",
+                      borderRadius: "md",
+                      px: "3",
+                      py: "2.5",
+                      minW: "0",
+                      display: "grid",
+                      gridTemplateColumns: "minmax(0, 1fr) auto",
+                      alignItems: "center",
+                      columnGap: "3",
+                    })}
+                  >
+                    <div className={css({ minW: "0" })}>
+                      <div
+                        className={css({
+                          fontSize: "sm",
+                          fontWeight: "bold",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        })}
+                      >
+                        {account.name}
+                      </div>
+                      <div className={cx(soft, css({ fontSize: "xs", whiteSpace: "nowrap" }))}>
+                        {record ? `${formatDateShort(record.date)}時点` : kindLabel(account)}
+                      </div>
+                    </div>
+                    <div
+                      className={css({
+                        fontSize: "lg",
+                        fontWeight: "bold",
+                        fontVariantNumeric: "tabular-nums",
+                        whiteSpace: "nowrap",
+                      })}
+                    >
+                      {record ? (
+                        formatYen(record.amount)
+                      ) : (
+                        <span className={cx(soft, css({ fontSize: "sm" }))}>まだ記録なし</span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {missing.length > 0 && (
+              <p className={cx(soft, css({ mt: "3", fontSize: "xs", lineHeight: "1.7" }))}>
+                {missing.join("・")}の残高を記録すると、合計が表示されます。
+              </p>
+            )}
+            {latest.datesDiffer && latest.total !== null && (
+              <p className={cx(soft, css({ mt: "3", fontSize: "xs", lineHeight: "1.7" }))}>
+                記録した日が口座ごとに違うため、合計はそれぞれの最新の残高を足したものです。
+              </p>
+            )}
+          </>
+        )}
       </div>
-      {missing.length > 0 && (
-        <div className={css({ mt: "3" })}>
-          <Notice tone="info">
-            {missing.join("・")}の残高が未登録のため、合計は表示していません。
-          </Notice>
-        </div>
-      )}
-      {latest.datesDiffer && latest.total !== null && (
-        <div className={css({ mt: "3" })}>
-          <Notice tone="info">
-            口座によって残高の記録日が異なります。合計は記録日の違う残高を足したものです。
-          </Notice>
-        </div>
-      )}
     </section>
   );
 }
@@ -207,16 +303,18 @@ export function AssetHero({
 /** 残高の記録。同じ日付の2口座分をまとめて登録・修正する */
 export function BalanceForm({
   assets,
-  defaultDate,
+  shortcutDates,
   date,
   onDateChange,
 }: {
   assets: AssetOverviewDto;
-  defaultDate: string;
+  /** ワンタップで選べる記録日（きょう・月末） */
+  shortcutDates: readonly string[];
   date: string;
   onDateChange: (date: string) => void;
 }) {
   const command = useHouseholdCommand();
+  const confirm = useConfirm();
   const records = useMemo(
     () =>
       new Map(
@@ -234,20 +332,41 @@ export function BalanceForm({
   useUnsavedGuard(drafts.dirty);
   const hasErrors = Object.keys(drafts.errors).length > 0;
   const future = date > assets.today;
+  const isMonthEnd = date === lastDayOfMonth(date.slice(0, 7));
+  const shortcuts = shortcutDates.map((d) => ({
+    date: d,
+    label:
+      d === assets.today
+        ? "きょう"
+        : `${Number(d.slice(5, 7))}月末（${Number(d.slice(5, 7))}/${Number(d.slice(8))}）`,
+  }));
 
-  const changeDate = (next: string) => {
-    if (drafts.dirty && !window.confirm("入力中の残高を破棄して日付を変えますか？")) return;
+  const changeDate = async (next: string) => {
+    if (
+      drafts.dirty &&
+      !(await confirm({
+        title: "日付を変えますか？",
+        description: "入力中の残高は保存されません。",
+        confirmLabel: "日付を変える",
+        cancelLabel: "入力に戻る",
+        destructive: true,
+      }))
+    )
+      return;
     drafts.reset();
     onDateChange(next);
   };
 
-  const save = () => {
+  const save = async () => {
     const deletions = drafts.changes.filter((c) => c.amount === null).length;
     if (
       deletions > 0 &&
-      !window.confirm(
-        `${formatDateShort(date)}の残高記録を${deletions}件削除します。よろしいですか？`,
-      )
+      !(await confirm({
+        title: `${formatDateShort(date)}の残高を${deletions}件削除しますか？`,
+        description: "空欄にした口座の記録を消します。",
+        confirmLabel: "削除する",
+        destructive: true,
+      }))
     )
       return;
     command.mutate(
@@ -268,38 +387,79 @@ export function BalanceForm({
     <Card title="残高を記録">
       <div className={css({ display: "flex", flexDirection: "column", gap: "3" })}>
         <div>
-          <label
-            htmlFor="balance-date"
-            className={css({ fontSize: "sm", fontWeight: "bold", display: "block", mb: "1" })}
+          <div className={css({ fontSize: "sm", fontWeight: "bold", mb: "1.5" })} id="balance-when">
+            いつの残高？
+          </div>
+          <div
+            role="group"
+            aria-labelledby="balance-when"
+            className={css({ display: "flex", gap: "2", flexWrap: "wrap", alignItems: "center" })}
           >
-            記録日
-          </label>
-          <div className={css({ display: "flex", gap: "2", flexWrap: "wrap" })}>
-            <input
-              id="balance-date"
-              type="date"
-              value={date}
-              max={assets.today}
-              onChange={(event) => event.target.value && changeDate(event.target.value)}
-              className={cx(textInputStyle, css({ maxW: "200px", minH: "44px" }))}
-            />
-            {date !== defaultDate && (
+            {shortcuts.map((shortcut) => (
               <button
+                key={shortcut.date}
                 type="button"
-                className={cx(secondaryButton, css({ minH: "44px", px: "3", fontSize: "sm" }))}
-                onClick={() => changeDate(defaultDate)}
+                aria-pressed={date === shortcut.date}
+                className={css({
+                  minH: "44px",
+                  px: "4",
+                  borderRadius: "full",
+                  borderWidth: "1px",
+                  borderStyle: "solid",
+                  borderColor: "border.default",
+                  bg: "bg.raised",
+                  color: "text.secondary",
+                  fontSize: "sm",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                  transitionProperty: "background-color, border-color, color, transform",
+                  transitionDuration: "fast",
+                  _active: { transform: "scale(0.97)" },
+                  "&[aria-pressed=true]": {
+                    bg: "bg.primary.subtle",
+                    borderColor: "border.primary",
+                    color: "text.brand",
+                  },
+                })}
+                onClick={() => date !== shortcut.date && void changeDate(shortcut.date)}
               >
-                {defaultDate === assets.today ? "今日にする" : "月末日にする"}
+                {shortcut.label}
               </button>
-            )}
+            ))}
+            <span className={css({ display: "inline-flex", alignItems: "center", gap: "2" })}>
+              <label
+                htmlFor="balance-date"
+                className={css({ fontSize: "xs", color: "text.tertiary", whiteSpace: "nowrap" })}
+              >
+                記録日
+              </label>
+              <input
+                id="balance-date"
+                type="date"
+                value={date}
+                max={assets.today}
+                onChange={(event) => event.target.value && void changeDate(event.target.value)}
+                className={dateInput}
+              />
+            </span>
           </div>
           {future && (
             <div className={css({ fontSize: "xs", color: "error.text", mt: "1" })}>
               未来の日付の残高は記録できません
             </div>
           )}
-          <p className={css({ fontSize: "xs", color: "text.tertiary", mt: "1" })}>
-            月末日（例: 12月31日）の記録が、その月の月末残高として扱われます。
+          <p
+            className={css({
+              fontSize: "xs",
+              color: "text.tertiary",
+              mt: "1.5",
+              lineHeight: "1.7",
+            })}
+          >
+            {isMonthEnd
+              ? `${formatMonthDay(date)}は月末なので、${formatYearMonthJa(date.slice(0, 7))}の月末残高として推移グラフに載ります。`
+              : "月末の日付で記録すると、その月の月末残高として推移グラフに載ります。"}
+            {records.size > 0 && " この日はすでに記録があるので、上書きして直せます。"}
           </p>
         </div>
         {assets.accounts.map((account, index) => {
@@ -332,10 +492,16 @@ export function BalanceForm({
                 invalid={!!error}
                 changed={account.id in drafts.drafts}
                 disabled={future}
-                placeholder="未登録"
+                describedBy={error ? `${id}-error` : undefined}
+                placeholder="残高"
+                enterKeyHint={index === assets.accounts.length - 1 ? "done" : "next"}
+                onEnterAtEnd={() => void save()}
               />
               {error && (
-                <div className={css({ fontSize: "xs", color: "error.text", mt: "0.5" })}>
+                <div
+                  id={`${id}-error`}
+                  className={css({ fontSize: "xs", color: "error.text", mt: "0.5" })}
+                >
                   {error}
                 </div>
               )}
@@ -362,7 +528,7 @@ export function BalanceForm({
               drafts.changes.length === 0 ||
               command.isPending
             }
-            onClick={save}
+            onClick={() => void save()}
           >
             {command.isPending ? "保存中…" : "保存"}
           </button>
@@ -374,7 +540,26 @@ export function BalanceForm({
 
 /** 月末残高の表。月末日の記録が無い口座は「未登録」 */
 export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
-  const rows = assets.monthEnds.toReversed();
+  // 記録が始まる前の月は並べない（「未登録」だらけの表にしない）
+  const firstRecorded = assets.monthEnds.findIndex((m) =>
+    m.balances.some((b) => b.amount !== null),
+  );
+  const rows =
+    firstRecorded === -1
+      ? []
+      : assets.monthEnds
+          .slice(firstRecorded)
+          .filter((m, i, all) => i < all.length - 1 || m.balances.some((b) => b.amount !== null))
+          .toReversed();
+  if (rows.length === 0) {
+    return (
+      <Card title="月末残高">
+        <p className={css({ fontSize: "sm", color: "text.secondary", lineHeight: "1.8" })}>
+          月末の日付で残高を記録すると、ここに月ごとの残高と増減が並びます。
+        </p>
+      </Card>
+    );
+  }
   return (
     <Card title="月末残高">
       <div className={css({ overflowX: "auto" })}>
@@ -398,26 +583,21 @@ export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
           <thead>
             <tr>
               <th scope="col">月末</th>
+              <th scope="col">合計</th>
+              <th scope="col">前月末比</th>
               {assets.accounts.map((a) => (
                 <th key={a.id} scope="col">
                   {kindLabel(a)}
                 </th>
               ))}
-              <th scope="col">合計</th>
-              <th scope="col">前月末比</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.month}>
                 <th scope="row" className={css({ fontWeight: "normal" })}>
-                  {formatYearMonthJa(row.month)}
+                  {row.month.replace("-", "/")}
                 </th>
-                {row.balances.map((b) => (
-                  <td key={b.accountId}>
-                    <Amount value={b.amount} emptyLabel="未登録" />
-                  </td>
-                ))}
                 <td className={css({ fontWeight: "bold" })}>
                   <Amount value={row.total} emptyLabel="—" />
                 </td>
@@ -428,13 +608,18 @@ export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
                     <Amount value={row.change} signed />
                   )}
                 </td>
+                {row.balances.map((b) => (
+                  <td key={b.accountId} className={css({ color: "text.secondary" })}>
+                    <Amount value={b.amount} emptyLabel="—" />
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className={css({ fontSize: "xs", color: "text.tertiary", mt: "2" })}>
-        合計と前月末比は、必要な月末残高がすべて登録されている月だけ表示します。
+        合計と前月末比は、2つの口座の月末残高がそろった月に表示されます。
       </p>
     </Card>
   );
@@ -456,8 +641,8 @@ export function AssetTotalChart({
   const months = assets.monthEnds;
   return (
     <ChartFrame
-      title="共通資産合計の推移（月末）"
-      subtitle={`${formatYearMonthJa(months[0]!.month)}〜${formatYearMonthJa(months.at(-1)!.month)}・月末残高が揃っていない月は線を途切れさせます`}
+      title="共通資産の推移"
+      subtitle={`${formatYearMonthJa(months[0]!.month)}〜${formatYearMonthJa(months.at(-1)!.month)}・月末の合計`}
       action={action}
       table={{
         caption: "共通資産合計の月末残高",
@@ -501,7 +686,7 @@ export function AccountBalanceChart({
   );
   return (
     <ChartFrame
-      title={`${kindLabel(account)}の残高推移（月末）`}
+      title={`${kindLabel(account)}（月末）`}
       subtitle={account.name}
       table={{
         caption: `${account.name}の月末残高`,
@@ -532,13 +717,14 @@ export function BalanceHistory({
   onEdit: (date: string) => void;
 }) {
   const command = useHouseholdCommand("削除しました");
-  const [limit, setLimit] = useState(20);
+  const confirm = useConfirm();
+  const [limit, setLimit] = useState(6);
   const shown = assets.history.slice(0, limit);
   return (
-    <Card title="残高の記録履歴">
+    <Card title="これまでの記録">
       {assets.history.length === 0 ? (
-        <p className={css({ fontSize: "sm", color: "text.tertiary" })}>
-          まだ残高は記録されていません。
+        <p className={css({ fontSize: "sm", color: "text.secondary", lineHeight: "1.8" })}>
+          記録した残高がここに並びます。あとから直したり、消したりできます。
         </p>
       ) : (
         <ul className={css({ listStyle: "none" })}>
@@ -588,11 +774,14 @@ export function BalanceHistory({
                 icon={Trash2}
                 tone="subtle"
                 label={`${formatDateShort(record.date)}の残高を削除`}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    !window.confirm(
-                      `${formatDateShort(record.date)}の「${accountName(assets.accounts, record.accountId)}」の残高記録を削除します。よろしいですか？`,
-                    )
+                    !(await confirm({
+                      title: "この残高の記録を削除しますか？",
+                      description: `${formatDateShort(record.date)}・${accountName(assets.accounts, record.accountId)}・${formatYen(record.amount)}`,
+                      confirmLabel: "削除する",
+                      destructive: true,
+                    }))
                   )
                     return;
                   command.mutate({
@@ -616,7 +805,7 @@ export function BalanceHistory({
         <button
           type="button"
           className={cx(secondaryButton, css({ mt: "3", w: "100%" }))}
-          onClick={() => setLimit((l) => l + 40)}
+          onClick={() => setLimit((l) => l + 20)}
         >
           さらに表示（残り{assets.history.length - limit}件）
         </button>
