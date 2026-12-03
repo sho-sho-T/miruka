@@ -1,0 +1,23 @@
+{
+  "printWidth": 100,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "tabWidth": 2,
+  "useTabs": false,
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "sortImports": {},
+  "sortPackageJson": true,
+  "ignorePatterns": [
+    "*.min.js",
+    "dist",
+    ".output",
+    "node_modules",
+    "bun.lock",
+    "**/migrations/meta",
+    "*.gen.ts",
+    "**/styled-system",
+  ],
+}

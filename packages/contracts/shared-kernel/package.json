@@ -1,0 +1,22 @@
+{
+  "name": "@contracts/shared-kernel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./public": "./public/src/index.ts",
+    "./server": "./server/src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json public/src/ server/src/",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "neverthrow": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*"
+  }
+}

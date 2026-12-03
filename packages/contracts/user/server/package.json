@@ -1,0 +1,24 @@
+{
+  "name": "@contracts/user-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "neverthrow": "catalog:"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*"
+  },
+  "peerDependencies": {
+    "@contracts/shared-kernel": "*",
+    "@contracts/user-public": "*"
+  }
+}

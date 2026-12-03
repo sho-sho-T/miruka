@@ -1,0 +1,27 @@
+{
+  "name": "@modules/shared-kernel-read-application",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "test": "vitest run",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "@lib/public-logger": "*",
+    "neverthrow": "catalog:"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@contracts/shared-kernel": "*",
+    "@modules/shared-kernel-read-model": "*"
+  }
+}

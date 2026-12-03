@@ -1,0 +1,19 @@
+node_modules/
+.wrangler/
+.turbo/
+dist/
+.output/
+*.gen.ts
+*.local
+*.local.*
+worktrees/
+apps/web/src/styled-system/
+.dev.vars
+.env
+apps/web/wrangler.e2e.toml
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+.playwright-cli/

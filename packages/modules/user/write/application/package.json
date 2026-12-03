@@ -1,0 +1,29 @@
+{
+  "name": "@modules/user-write-application",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "test": "vitest run",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "neverthrow": "catalog:",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@contracts/shared-kernel": "*",
+    "@contracts/user-public": "*",
+    "@contracts/user-server": "*",
+    "@modules/user-write-model": "*"
+  }
+}

@@ -1,0 +1,32 @@
+name = "miruka"
+main = "./src/server-entry.ts"
+
+compatibility_date = "2026-02-27"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# ローカル開発用。scripts/bin/setup-local-d1 が worktree ごとに database_name を差し替えた
+# wrangler.local.toml を生成する
+[[d1_databases]]
+binding = "DB"
+database_name = "app-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+preview_database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../packages/platform/db/d1/src/migrations"
+
+[vars]
+APP_ENV = "local"
+
+[env.production]
+name = "miruka"
+vars = { APP_ENV = "production" }
+
+# TODO: `bunx wrangler d1 create miruka` で作成した database_id に置き換える
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "miruka"
+database_id = "00000000-0000-0000-0000-000000000000"
+preview_database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../packages/platform/db/d1/src/migrations"

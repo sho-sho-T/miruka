@@ -1,0 +1,7 @@
+{
+  "extends": "../../packages/config/ts/tanstack-start.json",
+  "compilerOptions": {
+    "paths": { "~/*": ["./src/*"] }
+  },
+  "include": ["env.d.ts", "src"]
+}

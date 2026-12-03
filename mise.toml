@@ -1,0 +1,68 @@
+[env]
+_.path = ["./scripts/bin"]
+_.file = ".env"
+
+[tools]
+bun = "latest"
+chezmoi = "latest"
+"npm:@openai/codex" = "latest"
+"npm:@playwright/cli" = "latest"
+"npm:aws-cdk" = "latest"
+prek = "latest"
+wrangler = "latest"
+
+[tasks.setup]
+description = "Install dependencies and prepare local D1 (migrate + seed)"
+run = ["bun install", "./scripts/bin/setup-local-d1"]
+
+[tasks.dev]
+description = "Start development server"
+run = "bunx turbo run dev"
+
+[tasks.preview]
+description = "Build and preview production build"
+run = "bunx turbo run preview"
+
+[tasks.deploy]
+description = "Deploy apps/web to Cloudflare production"
+run = "bunx turbo run deploy --filter=web"
+
+[tasks."test:unit"]
+description = "Run unit tests"
+run = "bunx turbo run test"
+
+[tasks."test:e2e"]
+run = ["./scripts/bin/setup-e2e-d1", "bun run test:e2e"]
+description = "Run Playwright e2e tests"
+
+[tasks."test:integration"]
+description = "Run integration tests"
+run = "bun run test:integration"
+
+[tasks.lint]
+description = "Run linting"
+run = ["check-dep-rules", "bunx turbo run lint"]
+
+[tasks.typecheck]
+description = "Run type checking with tsgo"
+run = "bunx turbo run typecheck"
+
+[tasks.format]
+description = "Format code with oxfmt"
+run = "bunx oxfmt ."
+
+[tasks."format:check"]
+description = "Check formatting with oxfmt"
+run = "bunx oxfmt --check ."
+
+[tasks."db:generate"]
+description = "Generate Drizzle migrations"
+run = "bunx drizzle-kit generate --config packages/platform/db/d1/drizzle.config.ts"
+
+[tasks."db:migrate"]
+description = "Apply local D1 migrations"
+run = "./scripts/bin/db-migrate"
+
+[tasks."db:seed"]
+description = "Seed local D1 data"
+run = "./scripts/bin/db-seed"

@@ -1,0 +1,24 @@
+{
+  "name": "@modules/user-infra-d1",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.1"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*"
+  },
+  "peerDependencies": {
+    "@modules/user-write-model": "*",
+    "@platform/db-d1": "*"
+  }
+}
