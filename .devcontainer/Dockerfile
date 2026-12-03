@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.6
 # Devcontainer向けの、安全性を考慮したDockerfile
 
-FROM ubuntu:24.04
+FROM ubuntu:25.10
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG USERNAME=dev
