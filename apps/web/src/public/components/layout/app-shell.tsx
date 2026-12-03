@@ -26,15 +26,26 @@ function useMonthSearch(): { month?: string } {
   return typeof month === "string" ? { month } : {};
 }
 
-/** ロゴ。重なる2つの円は「ふたりで同じものを見る」を表す */
+/** アプリアイコン画像（元画像は apps/web/assets/app-icon.png） */
+export function AppIcon({ size = 28, className }: { size?: number; className?: string }) {
+  return (
+    <img
+      src="/icon-192.png"
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      className={className}
+    />
+  );
+}
+
+/** ロゴ（アプリアイコン + アプリ名） */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <span className={css({ display: "inline-flex", alignItems: "center", gap: "2" })}>
-      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="#105537" />
-        <circle cx="25" cy="32" r="13" fill="#a8e6c4" />
-        <circle cx="39" cy="32" r="13" fill="#ffd060" fillOpacity=".92" />
-      </svg>
+      <AppIcon size={size} />
       <span
         className={css({
           fontSize: size >= 28 ? "xl" : "lg",

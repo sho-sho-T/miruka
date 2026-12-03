@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { LogoutButton } from "~/public/components/layout/app-shell";
+import { AppIcon, LogoutButton } from "~/public/components/layout/app-shell";
 import { Notice } from "~/public/components/ui/household";
 import { primaryButton, secondaryButton } from "~/public/components/ui/primitives";
 import { css, cx } from "~/styled-system/css";
@@ -76,17 +76,7 @@ function LoginPage() {
         })}
       >
         <div>
-          <svg
-            width="72"
-            height="72"
-            viewBox="0 0 64 64"
-            aria-hidden="true"
-            className={css({ mx: "auto", mb: "4" })}
-          >
-            <rect width="64" height="64" rx="15" fill="#105537" />
-            <circle cx="25" cy="32" r="13" fill="#a8e6c4" />
-            <circle cx="39" cy="32" r="13" fill="#ffd060" fillOpacity=".92" />
-          </svg>
+          <AppIcon size={72} className={css({ display: "block", mx: "auto", mb: "4" })} />
           <h1 className={css({ fontSize: "3xl", fontWeight: "bold", letterSpacing: "-0.02em" })}>
             miruka
           </h1>
