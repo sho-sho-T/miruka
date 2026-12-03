@@ -19,11 +19,18 @@
         "@ark-ui/react": "catalog:",
         "@auth/core": "^0.41.1",
         "@auth/d1-adapter": "^1.11.1",
+        "@contracts/household-public": "*",
+        "@contracts/household-server": "*",
         "@contracts/shared-kernel": "*",
         "@contracts/user-public": "*",
         "@contracts/user-server": "*",
         "@lib/public-logger": "*",
         "@lib/server-di": "*",
+        "@modules/household-infra-d1": "*",
+        "@modules/household-read-application": "*",
+        "@modules/household-read-model": "*",
+        "@modules/household-write-application": "*",
+        "@modules/household-write-model": "*",
         "@modules/shared-kernel-read-application": "*",
         "@modules/shared-kernel-read-model": "*",
         "@modules/shared-kernel-write-application": "*",
@@ -36,6 +43,7 @@
         "@tanstack/react-query-devtools": "^5.91.3",
         "@tanstack/react-router": "^1.163.2",
         "@tanstack/react-start": "^1.163.2",
+        "drizzle-orm": "^0.45.1",
         "lucide-react": "^1.61.0",
         "neverthrow": "catalog:",
         "react": "^19.0.0",
@@ -67,6 +75,37 @@
     "packages/config/ts": {
       "name": "@config/ts",
       "version": "0.0.0",
+    },
+    "packages/contracts/household/public": {
+      "name": "@contracts/household-public",
+      "version": "0.0.0",
+      "dependencies": {
+        "neverthrow": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/shared-kernel": "*",
+      },
+    },
+    "packages/contracts/household/server": {
+      "name": "@contracts/household-server",
+      "version": "0.0.0",
+      "dependencies": {
+        "neverthrow": "catalog:",
+      },
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/shared-kernel": "*",
+      },
     },
     "packages/contracts/shared-kernel": {
       "name": "@contracts/shared-kernel",
@@ -125,6 +164,96 @@
         "@config/oxlint": "workspace:*",
         "@config/ts": "*",
         "vitest": "^4.0.18",
+      },
+    },
+    "packages/modules/household/infra/d1": {
+      "name": "@modules/household-infra-d1",
+      "version": "0.0.0",
+      "dependencies": {
+        "drizzle-orm": "^0.45.1",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "^4.20260305.0",
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "@contracts/household-server": "*",
+        "@modules/household-read-application": "*",
+        "@modules/household-write-application": "*",
+        "miniflare": "^4.20260305.0",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/shared-kernel": "*",
+        "@modules/household-read-model": "*",
+        "@modules/household-write-model": "*",
+        "@platform/db-d1": "*",
+      },
+    },
+    "packages/modules/household/read/application": {
+      "name": "@modules/household-read-application",
+      "version": "0.0.0",
+      "dependencies": {
+        "neverthrow": "catalog:",
+      },
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/household-server": "*",
+        "@contracts/shared-kernel": "*",
+        "@modules/household-read-model": "*",
+      },
+    },
+    "packages/modules/household/read/model": {
+      "name": "@modules/household-read-model",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/shared-kernel": "*",
+      },
+    },
+    "packages/modules/household/write/application": {
+      "name": "@modules/household-write-application",
+      "version": "0.0.0",
+      "dependencies": {
+        "neverthrow": "catalog:",
+        "uuid": "^11.1.0",
+      },
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/household-server": "*",
+        "@contracts/shared-kernel": "*",
+        "@modules/household-write-model": "*",
+      },
+    },
+    "packages/modules/household/write/model": {
+      "name": "@modules/household-write-model",
+      "version": "0.0.0",
+      "dependencies": {
+        "neverthrow": "catalog:",
+      },
+      "devDependencies": {
+        "@config/oxlint": "workspace:*",
+        "@config/ts": "*",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@contracts/household-public": "*",
+        "@contracts/shared-kernel": "*",
       },
     },
     "packages/modules/shared-kernel/read/application": {
@@ -321,6 +450,10 @@
 
     "@config/ts": ["@config/ts@workspace:packages/config/ts"],
 
+    "@contracts/household-public": ["@contracts/household-public@workspace:packages/contracts/household/public"],
+
+    "@contracts/household-server": ["@contracts/household-server@workspace:packages/contracts/household/server"],
+
     "@contracts/shared-kernel": ["@contracts/shared-kernel@workspace:packages/contracts/shared-kernel"],
 
     "@contracts/user-public": ["@contracts/user-public@workspace:packages/contracts/user/public"],
@@ -470,6 +603,16 @@
     "@lib/server-di": ["@lib/server-di@workspace:packages/lib/server/di"],
 
     "@modelcontextprotocol/sdk": ["@modelcontextprotocol/sdk@1.27.1", "", { "dependencies": { "@hono/node-server": "^1.19.9", "ajv": "^8.17.1", "ajv-formats": "^3.0.1", "content-type": "^1.0.5", "cors": "^2.8.5", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.0", "express": "^5.2.1", "express-rate-limit": "^8.2.1", "hono": "^4.11.4", "jose": "^6.1.3", "json-schema-typed": "^8.0.2", "pkce-challenge": "^5.0.0", "raw-body": "^3.0.0", "zod": "^3.25 || ^4.0", "zod-to-json-schema": "^3.25.1" }, "peerDependencies": { "@cfworker/json-schema": "^4.1.1" }, "optionalPeers": ["@cfworker/json-schema"] }, "sha512-sr6GbP+4edBwFndLbM60gf07z0FQ79gaExpnsjMGePXqFcSSb7t6iscpjk9DhFhwd+mTEQrzNafGP8/iGGFYaA=="],
+
+    "@modules/household-infra-d1": ["@modules/household-infra-d1@workspace:packages/modules/household/infra/d1"],
+
+    "@modules/household-read-application": ["@modules/household-read-application@workspace:packages/modules/household/read/application"],
+
+    "@modules/household-read-model": ["@modules/household-read-model@workspace:packages/modules/household/read/model"],
+
+    "@modules/household-write-application": ["@modules/household-write-application@workspace:packages/modules/household/write/application"],
+
+    "@modules/household-write-model": ["@modules/household-write-model@workspace:packages/modules/household/write/model"],
 
     "@modules/shared-kernel-read-application": ["@modules/shared-kernel-read-application@workspace:packages/modules/shared-kernel/read/application"],
 
@@ -1411,7 +1554,7 @@
 
     "scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
 
-    "semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
+    "semver": ["semver@7.7.4", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA=="],
 
     "send": ["send@1.2.1", "", { "dependencies": { "debug": "^4.4.3", "encodeurl": "^2.0.0", "escape-html": "^1.0.3", "etag": "^1.8.1", "fresh": "^2.0.0", "http-errors": "^2.0.1", "mime-types": "^3.0.2", "ms": "^2.1.3", "on-finished": "^2.4.1", "range-parser": "^1.2.1", "statuses": "^2.0.2" } }, "sha512-1gnZf7DFcoIcajTjTwjwuDjzuz4PPcY2StKPlsGAQ1+YH20IRVrBaXSWmdjowTJ6u8Rc01PoYOGHXfP1mYcZNQ=="],
 
@@ -1587,7 +1730,11 @@
 
     "zod-to-json-schema": ["zod-to-json-schema@3.25.1", "", { "peerDependencies": { "zod": "^3.25 || ^4" } }, "sha512-pM/SU9d3YAggzi6MtR4h7ruuQlqKtad8e9S0fmxcMi+ueAK5Korys/aWcV9LIIHTVbj01NdzxcnXSN+O74ZIVA=="],
 
+    "@babel/core/semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
+
     "@babel/generator/@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@babel/helper-compilation-targets/semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
 
     "@esbuild-kit/core-utils/esbuild": ["esbuild@0.18.20", "", { "optionalDependencies": { "@esbuild/android-arm": "0.18.20", "@esbuild/android-arm64": "0.18.20", "@esbuild/android-x64": "0.18.20", "@esbuild/darwin-arm64": "0.18.20", "@esbuild/darwin-x64": "0.18.20", "@esbuild/freebsd-arm64": "0.18.20", "@esbuild/freebsd-x64": "0.18.20", "@esbuild/linux-arm": "0.18.20", "@esbuild/linux-arm64": "0.18.20", "@esbuild/linux-ia32": "0.18.20", "@esbuild/linux-loong64": "0.18.20", "@esbuild/linux-mips64el": "0.18.20", "@esbuild/linux-ppc64": "0.18.20", "@esbuild/linux-riscv64": "0.18.20", "@esbuild/linux-s390x": "0.18.20", "@esbuild/linux-x64": "0.18.20", "@esbuild/netbsd-x64": "0.18.20", "@esbuild/openbsd-x64": "0.18.20", "@esbuild/sunos-x64": "0.18.20", "@esbuild/win32-arm64": "0.18.20", "@esbuild/win32-ia32": "0.18.20", "@esbuild/win32-x64": "0.18.20" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA=="],
 
@@ -1634,8 +1781,6 @@
     "recast/source-map": ["source-map@0.6.1", "", {}, "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g=="],
 
     "router/path-to-regexp": ["path-to-regexp@8.3.0", "", {}, "sha512-7jdwVIRtsP8MYpdXSwOS0YdD0Du+qOoF/AEPIt88PcCFrZCzx41oxku1jD88hZBwbNUIEfpqvuhjFaMAqMTWnA=="],
-
-    "sharp/semver": ["semver@7.7.4", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA=="],
 
     "source-map-support/source-map": ["source-map@0.6.1", "", {}, "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g=="],
 

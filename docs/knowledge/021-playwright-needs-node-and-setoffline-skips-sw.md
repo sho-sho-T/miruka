@@ -4,7 +4,7 @@ tags: [playwright, devcontainer, service-worker, e2e]
 title: playwright test は node が PATH に無いと無言で終わる／setOffline は Service Worker に効かない
 created_at: 2026-10-24T02:00:00+09:00
 updated_at: 2026-10-24T02:00:00+09:00
-related_to: [18, 22]
+related_to: [18, 22, 25]
 ---
 
 # Playwright を devcontainer で動かすときの注意

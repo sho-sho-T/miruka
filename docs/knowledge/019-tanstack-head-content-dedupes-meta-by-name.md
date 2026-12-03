@@ -4,7 +4,7 @@ tags: [tanstack-router, tanstack-start, head, pwa]
 title: TanStack の HeadContent は同じ name の meta を1つにまとめてしまう
 created_at: 2026-10-24T02:00:00+09:00
 updated_at: 2026-10-24T02:00:00+09:00
-related_to: []
+related_to: [24]
 ---
 
 # HeadContent と同名 meta

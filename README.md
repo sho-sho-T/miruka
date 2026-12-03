@@ -1,6 +1,15 @@
 # miruka
 
-TanStack Start / Cloudflare Workers / D1 を使ったフルスタック Web アプリケーション。
+夫婦2人で使う、共通家計・共通資産の可視化アプリ。
+
+- 共通口座への入金、日別支出・カテゴリ別支出、2つの共通口座の残高、月次メモを記録する
+- ホームで「いまの共通資産合計」→ 口座残高 → 月間収支 → カテゴリ内訳 → 推移 → メモ の順に確認できる
+- 月次レポートを A4 縦1枚で印刷・PDF 保存、支出を CSV（UTF-8 BOM）で出力できる
+- ログインは Google のみ。サーバー側のホワイトリストに登録した2アカウントだけが使える
+
+設計と、要件の不明点に対して採用した方針は [docs/DESIGN.md](docs/DESIGN.md) にまとめている。
+
+TanStack Start / Cloudflare Workers / D1 で構成している。
 
 DDD（ドメイン駆動設計）に基づくモノレポ構成で、bounded context の分離・レイヤードアーキテクチャを採用している（[shopping_list (kauka)](https://github.com/sho-sho-T/shopping_list) と同じ構成）。
 
@@ -38,9 +47,43 @@ mise run dev      # http://localhost:3000
 
 前提: [mise](https://mise.jdx.dev/) がインストールされていること。手順は DevContainer と同じ。
 
-### 認証
+### 認証（ローカル）
 
-`.env`（コンテナ作成時に `.env.example` からコピーされる）に `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` が**未設定**なら、ローカルでは認証がバイパスされ `local@example.com` としてログインした状態になる。Google ログインを試す場合は `.env` に値を設定する。
+`.env`（コンテナ作成時に `.env.example` からコピーされる）に `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` が**未設定**なら、ローカルでは Google ログインをバイパスし、`local@example.com`（seed の「たろう（ローカル）」）として操作する。
+
+- 利用者を切り替えるには Cookie `miruka-dev-email` に `partner@example.com`（「はなこ（ローカル）」）などを設定する
+- バイパス中もホワイトリスト判定は本番と同じ処理で行う。ローカルのホワイトリストは `apps/web/wrangler.toml` の `[vars] ALLOWED_GOOGLE_EMAILS`（`local@example.com,partner@example.com`）。`stranger@example.com` は seed に存在するがホワイトリストに無いため拒否される
+- seed のデータはすべて架空のもの。本番データを開発環境に持ち込まないこと
+
+ローカルで実際の Google ログインを試す場合は、下の「Google 認証の設定」で作った OAuth クライアントの値を `.env` に設定し、承認済みリダイレクト URI に `http://localhost:3000/api/auth/callback/google` を追加する。`.env` には `ALLOWED_GOOGLE_EMAILS` も設定する（`apps/web/.dev.vars.example` 参照）。
+
+## Google 認証の設定
+
+1. [Google Cloud Console](https://console.cloud.google.com/) でプロジェクトを作成し、「API とサービス」→「OAuth 同意画面」を設定する
+   - User Type は「外部」、公開ステータスは「テスト」のままでよい。「テストユーザー」に夫婦2人の Google アカウントを追加する
+   - スコープは `openid` / `email` / `profile` のみ
+2. 「認証情報」→「OAuth クライアント ID を作成」→ 種類「ウェブ アプリケーション」
+   - 承認済みのリダイレクト URI: `https://<本番ドメイン>/api/auth/callback/google`（ローカルで試すなら `http://localhost:3000/api/auth/callback/google` も）
+3. 表示されたクライアント ID / シークレットを、本番は `wrangler secret put` で登録する（下記）。リポジトリには書かない
+
+## ホワイトリスト（利用できるアカウント）の設定
+
+ログインできるのは `ALLOWED_GOOGLE_EMAILS`（カンマ区切り）に含まれ、かつ Google 側でメールアドレスが確認済みのアカウントだけ。
+判定はログイン時に加えて**すべてのリクエスト（画面・API・CSV 出力）で毎回**行う。リストから外したアカウントは、ログイン済みのセッションでも次のリクエストから拒否される。リストが空なら全員拒否する。
+利用者の識別は Google の `sub`（アカウント固有 ID）で行い、メールアドレスはホワイトリスト判定にのみ使う。
+
+本番の値は secret として登録する（実際のメールアドレスをリポジトリに書かないため）。
+
+```bash
+cd apps/web
+bunx wrangler secret put ALLOWED_GOOGLE_EMAILS --env production
+# 入力例: taro@example.com,hanako@example.com （実際の2人のアドレスを入力する）
+
+bunx wrangler secret put USER_DISPLAY_NAMES --env production
+# 入力例: taro@example.com:たろう,hanako@example.com:はなこ （省略時は Google のプロフィール名）
+```
+
+変更は再デプロイ不要で反映される。
 
 ## コマンド一覧
 
@@ -66,6 +109,48 @@ mise run dev      # http://localhost:3000
 mise run test:unit -- --filter @modules/user-write-model
 ```
 
+## デプロイ
+
+本番環境の初回構築（D1 の作成・secret の登録・マイグレーション）は [docs/ops/cloudflare-production-web.md](docs/ops/cloudflare-production-web.md) を参照。2回目以降は次の2つ。
+
+```bash
+cd apps/web && bunx wrangler d1 migrations apply miruka --env production --remote   # 新しいマイグレーションがあるとき
+cd /workspace && mise run deploy
+```
+
+## バックアップと復元
+
+データはすべて D1（SQLite）にある。定期的に（例: 月次レポートを作った後）エクスポートしておく。
+
+```bash
+cd apps/web
+# バックアップ（スキーマ + データの SQL）
+bunx wrangler d1 export miruka --env production --remote --output=backup-$(date +%Y%m%d).sql
+```
+
+- バックアップファイルには家計データが含まれる。リポジトリにコミットせず、個人のストレージで保管する
+- D1 の Time Travel により、過去 30 日以内の任意の時点にも戻せる: `bunx wrangler d1 time-travel restore miruka --env production --timestamp=<UNIX時刻>`
+
+復元（空の D1 に戻す例）:
+
+```bash
+cd apps/web
+bunx wrangler d1 create miruka-restore                         # 新しい DB を作り、wrangler.toml の database_id を差し替える
+bunx wrangler d1 execute miruka-restore --remote --file=backup-YYYYMMDD.sql
+```
+
+既存の DB に上書きで流し込むとキー重複で失敗するため、新しい DB に復元してから切り替える。
+
+## テスト
+
+| 種類             | 対象                                                                                                               | コマンド             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| ユニット         | 集計（収支・整合性・月末残高・前月比）、日付（うるう年・年跨ぎ・JST）、入力ルール、楽観ロック、CSV、ホワイトリスト | `mise run test:unit` |
+| D1 統合          | 一意制約・CHECK 制約・一括保存のトランザクション・競合時に保存しないこと（Miniflare）                              | `mise run test:unit` |
+| E2E (Playwright) | 認証・認可（拒否・CSV の 403・CSRF）、一括入力、0円と未入力、メモ、印刷表示、CSV、スマートフォン幅                 | `mise run test:e2e`  |
+
+E2E の前に `./scripts/bin/setup-e2e-d1` で E2E 用のローカル D1 を作る。
+
 ## 新しい bounded context を追加する
 
 `user` BC が最小の実装例。新しい BC `<bc>` を追加する場合は次を作る。
@@ -88,9 +173,11 @@ apps/
 packages/
 ├── contracts/                    # bounded context の契約API
 │   ├── shared-kernel/            # 共通の型
+│   ├── household/                # 家計 BC の契約 (public / server)
 │   └── user/                     # user BC の契約 (public / server)
 ├── modules/                      # bounded context の内部実装
 │   ├── shared-kernel/            # 共通実装
+│   ├── household/                # 家計 BC (write/read × application/model, infra/d1)
 │   └── user/                     # user BC (write × application/model, infra/d1)
 ├── platform/
 │   └── db/d1/                    # Cloudflare D1 (Drizzle スキーマ・マイグレーション)

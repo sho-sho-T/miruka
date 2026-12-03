@@ -18,15 +18,18 @@ migrations_dir = "../../packages/platform/db/d1/src/migrations"
 
 [vars]
 APP_ENV = "local"
+# ローカル開発・e2e 用のホワイトリスト（seed.sql のユーザー）。本番は wrangler secret で設定する
+ALLOWED_GOOGLE_EMAILS = "local@example.com,partner@example.com"
 
+# 本番の ALLOWED_GOOGLE_EMAILS / USER_DISPLAY_NAMES / AUTH_* は
+# `bunx wrangler secret put <NAME> --env production` で登録する（メールアドレスをリポジトリに置かない）
 [env.production]
 name = "miruka"
 vars = { APP_ENV = "production" }
 
-# TODO: `bunx wrangler d1 create miruka` で作成した database_id に置き換える
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "miruka"
-database_id = "00000000-0000-0000-0000-000000000000"
-preview_database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "8b0e3f8a-4d39-45b3-ba17-fc044262c293"
+preview_database_id = "8b0e3f8a-4d39-45b3-ba17-fc044262c293"
 migrations_dir = "../../packages/platform/db/d1/src/migrations"

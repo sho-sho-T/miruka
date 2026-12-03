@@ -1,32 +1,24 @@
 import {
   HeadContent,
+  Link,
   Outlet,
   Scripts,
   createRootRouteWithContext,
-  redirect,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import type { RouterContext } from "~/public/lib/router-context";
-import { fetchSession } from "~/server/auth/auth-session";
+import { css } from "~/styled-system/css";
 
 import globalCss from "~/styles/global.css?url";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async ({ location }) => {
-    const session = await fetchSession();
-    if (!session?.user) {
-      throw redirect({
-        href: `/api/auth/signin?callbackUrl=${encodeURIComponent(location.href)}`,
-      });
-    }
-    return { session };
-  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "light dark" },
+      { name: "robots", content: "noindex, nofollow" },
       { title: "miruka" },
     ],
     links: [
@@ -44,11 +36,35 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   component: RootComponent,
+  notFoundComponent: NotFound,
   shellComponent: RootDocument,
 });
 
 function RootComponent() {
+  // ハイドレーション完了の目印（e2e テストが入力を始めるタイミングに使う）
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "true";
+  }, []);
   return <Outlet />;
+}
+
+function NotFound() {
+  return (
+    <main
+      className={css({
+        minH: "60dvh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "3",
+        p: "6",
+      })}
+    >
+      <h1 className={css({ fontSize: "xl", fontWeight: "bold" })}>ページが見つかりません</h1>
+      <Link to="/">ホームへ戻る</Link>
+    </main>
+  );
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

@@ -1,4 +1,12 @@
+# ローカルで実際の Google ログインを試すときだけ設定する。
+# AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET が未設定の間は認証がバイパスされ、local@example.com としてログインした状態になる。
+
 # Generate with: openssl rand -base64 33
 AUTH_SECRET=your-secret-key-here-min-32-chars-long
 AUTH_GOOGLE_ID=your-google-client-id
 AUTH_GOOGLE_SECRET=your-google-client-secret
+
+# ログインを許可する Google アカウント（カンマ区切り）。ここに無いアカウントはログインできない
+ALLOWED_GOOGLE_EMAILS=husband@example.com,wife@example.com
+# 画面に表示する名前（"メール:表示名" のカンマ区切り。省略時は Google のプロフィール名）
+USER_DISPLAY_NAMES=husband@example.com:たろう,wife@example.com:はなこ

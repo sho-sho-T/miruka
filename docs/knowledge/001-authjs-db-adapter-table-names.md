@@ -4,7 +4,7 @@ tags: [authjs, database, d1, cloudflare, drizzle]
 title: Auth.js DBアダプターのテーブル名はアダプターによって固定/可変
 created_at: 2026-03-01T00:00:00+09:00
 updated_at: 2026-03-01T00:00:00+09:00
-related_to: []
+related_to: [23]
 ---
 
 # Auth.js DBアダプターのテーブル名

@@ -42,13 +42,14 @@ describe("EnsureUserHandler", () => {
       id: "u-1",
       sub: "sub-1",
       email: "alice@example.com",
+      name: null,
       version: 1,
     });
   });
 
   test("should link the sub to a pre-registered user with the same email", async () => {
     const repo = new InMemoryUserRepository();
-    await repo.save({ id: "u-1", sub: null, email: "alice@example.com", version: 1 });
+    await repo.save({ id: "u-1", sub: null, email: "alice@example.com", name: null, version: 1 });
     const handler = new EnsureUserHandler(repo, () => "unused");
 
     await handler.execute(command("sub-1", "alice@example.com"), createPublicContext());
@@ -58,13 +59,20 @@ describe("EnsureUserHandler", () => {
       id: "u-1",
       sub: "sub-1",
       email: "alice@example.com",
+      name: null,
       version: 2,
     });
   });
 
   test("should do nothing when the sub is already linked", async () => {
     const repo = new InMemoryUserRepository();
-    const existing: User = { id: "u-1", sub: "sub-1", email: "alice@example.com", version: 2 };
+    const existing: User = {
+      id: "u-1",
+      sub: "sub-1",
+      email: "alice@example.com",
+      name: null,
+      version: 2,
+    };
     await repo.save(existing);
     const handler = new EnsureUserHandler(repo, () => "unused");
 
@@ -72,5 +80,24 @@ describe("EnsureUserHandler", () => {
 
     expect(repo.users.size).toBe(1);
     expect(repo.users.get("u-1")).toBe(existing);
+  });
+
+  test("should update the email and display name of a linked user", async () => {
+    const repo = new InMemoryUserRepository();
+    await repo.save({ id: "u-1", sub: "sub-1", email: "old@example.com", name: null, version: 2 });
+    const handler = new EnsureUserHandler(repo, () => "unused");
+
+    await handler.execute(
+      { ...command("sub-1", "New@Example.com"), name: "たろう" },
+      createPublicContext(),
+    );
+
+    expect(repo.users.get("u-1")).toEqual({
+      id: "u-1",
+      sub: "sub-1",
+      email: "new@example.com",
+      name: "たろう",
+      version: 3,
+    });
   });
 });

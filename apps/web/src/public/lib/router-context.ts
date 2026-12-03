@@ -1,7 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { AuthSession } from "start-authjs";
+
+import type { ViewerResult } from "~/server/auth/auth-session";
 
 export interface RouterContext {
   queryClient: QueryClient;
-  session: AuthSession | null;
+  viewer: ViewerResult | null;
 }

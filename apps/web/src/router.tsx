@@ -14,7 +14,7 @@ export function getRouter() {
     routeTree,
     defaultPreload: "intent",
     scrollRestoration: true,
-    context: { queryClient, session: null },
+    context: { queryClient, viewer: null },
     dehydrate: () => ({
       queryClientState: dehydrate(queryClient) as any,
     }),

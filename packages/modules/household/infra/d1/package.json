@@ -1,0 +1,34 @@
+{
+  "name": "@modules/household-infra-d1",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "test": "vitest run",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260305.0",
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*",
+    "@contracts/household-server": "*",
+    "@modules/household-read-application": "*",
+    "@modules/household-write-application": "*",
+    "miniflare": "^4.20260305.0",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@contracts/household-public": "*",
+    "@contracts/shared-kernel": "*",
+    "@modules/household-read-model": "*",
+    "@modules/household-write-model": "*",
+    "@platform/db-d1": "*"
+  }
+}

@@ -4,7 +4,7 @@ tags: [drizzle, d1, drizzle-kit, migration]
 title: drizzle の D1 batch は生 SQL 不可 / drizzle-kit の注意点
 created_at: 2026-10-24T00:00:00+09:00
 updated_at: 2026-10-24T00:00:00+09:00
-related_to: [1]
+related_to: [1, 23]
 ---
 
 # drizzle (D1) の注意点

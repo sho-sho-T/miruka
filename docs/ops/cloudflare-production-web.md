@@ -59,6 +59,10 @@ Cloudflare Dashboard で D1 を新規作成する。
 - `AUTH_SECRET`
 - `AUTH_GOOGLE_ID`
 - `AUTH_GOOGLE_SECRET`
+- `ALLOWED_GOOGLE_EMAILS` — ログインを許可する Google アカウント（カンマ区切り）。**未設定・空なら全員拒否**
+- `USER_DISPLAY_NAMES` — 任意。`メール:表示名` のカンマ区切り（例: `a@example.com:たろう,b@example.com:はなこ`）
+
+実際のメールアドレスはリポジトリ（`wrangler.toml` を含む）に書かず、必ず secret で登録する。
 
 `AUTH_SECRET` は 32 文字以上を推奨。
 
@@ -75,7 +79,11 @@ cd /workspace/apps/web
 bunx wrangler secret put AUTH_SECRET --env production
 bunx wrangler secret put AUTH_GOOGLE_ID --env production
 bunx wrangler secret put AUTH_GOOGLE_SECRET --env production
+bunx wrangler secret put ALLOWED_GOOGLE_EMAILS --env production
+bunx wrangler secret put USER_DISPLAY_NAMES --env production
 ```
+
+ホワイトリストはリクエストのたびに読み直すため、変更すると既存のセッションにも即座に反映される（再デプロイ不要）。
 
 ### 3. Google OAuth を本番用に設定する
 
@@ -111,6 +119,10 @@ bunx wrangler d1 migrations apply miruka --env production --remote
 
 - Auth.js: `accounts`, `sessions`, `users`, `verification_tokens`
 - ユーザー: `users_app`
+- 家計: `expense_categories`, `daily_expenses`, `monthly_category_expenses`, `monthly_incomes`, `bank_accounts`, `account_balances`, `monthly_memos`
+
+`0002_household_initial_data.sql` で初期カテゴリ15件と、共通口座2件（`サンプル銀行・代表口座` / `サンプル銀行・貯蓄用`）が登録される。口座名・カテゴリは画面の「設定」から変更できる。
+銀行口座番号やネットバンキングの認証情報は保存しない（口座は表示名と残高のみ）。
 
 ### 5. Worker を本番デプロイする
 
@@ -159,6 +171,8 @@ mise run dev -- --filter web
 - `AUTH_SECRET` を登録済み
 - `AUTH_GOOGLE_ID` を登録済み
 - `AUTH_GOOGLE_SECRET` を登録済み
+- `ALLOWED_GOOGLE_EMAILS`（と必要なら `USER_DISPLAY_NAMES`）を登録済み
+- ホワイトリストに無いアカウントでログインして拒否されることを確認した
 - Google OAuth の callback URL が本番 URL と一致している
 - Worker が `workers.dev` または独自ドメインで公開されている
 
@@ -198,7 +212,12 @@ mise run dev -- --filter web
 
 ## ユーザー登録
 
-Google アカウントで初回ログインしたときに、`users_app` にユーザーが自動で作成される（`EnsureUser` コマンド）。ログインできるアカウントを制限したい場合は `apps/web/src/server/auth/config.server.ts` の `signIn` コールバックで判定を追加する。
+ホワイトリストに含まれる Google アカウントで初回ログインしたときに、`users_app` にユーザーが自動で作成される（`EnsureUser` コマンド。Google の `sub` で識別）。判定は `apps/web/src/server/auth/allowlist.ts`、リクエストごとの再判定は `apps/web/src/server/auth/identity.server.ts`。
+
+### ログインで「このアカウントは利用できません」と表示される
+
+- `ALLOWED_GOOGLE_EMAILS` にそのアドレスが含まれているか（大文字小文字は区別しない）
+- Google アカウントのメールアドレスが確認済みか
 
 ## ローカル開発の認証バイパス
 

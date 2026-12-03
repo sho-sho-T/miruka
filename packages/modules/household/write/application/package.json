@@ -1,0 +1,29 @@
+{
+  "name": "@modules/household-write-application",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json src/",
+    "test": "vitest run",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "neverthrow": "catalog:",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@config/oxlint": "workspace:*",
+    "@config/ts": "*",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@contracts/household-public": "*",
+    "@contracts/household-server": "*",
+    "@contracts/shared-kernel": "*",
+    "@modules/household-write-model": "*"
+  }
+}

@@ -7,6 +7,7 @@ function mapRecordToUser(record: typeof usersTable.$inferSelect): User {
     id: record.id,
     sub: record.sub,
     email: record.email,
+    name: record.name,
     version: record.version,
   };
 }
@@ -40,6 +41,7 @@ export class D1UserRepository implements UserRepository {
         id: user.id,
         sub: user.sub,
         email: user.email,
+        name: user.name,
         version: user.version,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -49,6 +51,7 @@ export class D1UserRepository implements UserRepository {
         set: {
           sub: user.sub,
           email: user.email,
+          name: user.name,
           version: user.version,
           updatedAt: timestamp,
         },

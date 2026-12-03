@@ -5,6 +5,7 @@ import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/
 import { config } from "~/config";
 
 import type { AppEnv, AppServerContext } from "./server/platform/cloudflare.server";
+import { isSameOriginRequest, withSecurityHeaders } from "./server/security";
 
 const requestHandler = createStartHandler<AppServerContext>(defaultStreamHandler);
 const requestHandlerWithCloudflareContext = requestHandler as unknown as (
@@ -20,7 +21,10 @@ export default {
       startupLogged = true;
       logger.info(`Auth bypass mode: ${config.isLocalDev ? "enabled" : "disabled"}`);
     }
-    return requestHandlerWithCloudflareContext(request, {
+    if (!isSameOriginRequest(request)) {
+      return withSecurityHeaders(new Response("Forbidden", { status: 403 }), request.url);
+    }
+    const response = await requestHandlerWithCloudflareContext(request, {
       context: {
         cloudflare: {
           env,
@@ -28,5 +32,6 @@ export default {
         },
       },
     });
+    return withSecurityHeaders(response, request.url);
   },
 } as unknown as ExportedHandler<AppEnv>;
