@@ -53,6 +53,29 @@ test("カテゴリ別支出を一括入力し、空欄を0円にして保存で�
   await expect(page.getByText(/入力済み 15\/15カテゴリ/)).toBeVisible();
 });
 
+test("カテゴリを選んで、月ごとの支出の推移を見られる", async ({ page }) => {
+  await open(page, "/expenses?month=2024-05&tab=category");
+  const food = randomAmount();
+  await categoryField(page, "食費").fill(String(food));
+  await saveAndWait(page);
+
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "カテゴリごとの推移" }) });
+  await card.getByRole("button", { name: "食費", exact: true }).click();
+  await expect(card.getByRole("button", { name: "食費", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(card.getByRole("img", { name: "食費の月別支出の棒グラフ" })).toBeVisible();
+
+  await card.getByRole("radio", { name: "6か月" }).click();
+  await expect(page).toHaveURL(/range=6/);
+  await card.getByText("数字を表で見る").click();
+  const row = card.getByRole("row", { name: /2024年5月/ });
+  await expect(row).toContainText(yen(food));
+});
+
 test("ホームからきょうの支出を記録でき、空欄に戻すときはアプリ内の確認が出る", async ({ page }) => {
   await open(page, "/");
   // 前回の実行で記録済みなら「直す」から入力欄を開く

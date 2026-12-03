@@ -3,7 +3,7 @@ id: 26
 tags: [panda-css, styling]
 title: Panda CSS の cx() は同じプロパティを上書きしない（ボタンの大きさ違いは専用スタイルを作る）
 created_at: 2026-12-03T21:00:00+09:00
-updated_at: 2026-12-03T21:00:00+09:00
+updated_at: 2026-12-03T23:30:00+09:00
 related_to: [17]
 ---
 
@@ -24,4 +24,7 @@ related_to: [17]
 
 - 大きさや形が違うボタンは、`primitives.tsx` に専用のスタイル（`chipButton` / `chipButtonTonal`）を作って使う
 - どうしても1か所で合成したいときは、`css(a, b)` に**スタイルオブジェクト**（`css.raw()` の結果）を渡してマージする
+- 状態セレクタ（`&[aria-pressed=true]` など）も同じ。`cx(chipButtonTonal, css({ "&[aria-pressed=true]": { bg: ... } }))`
+  では既存の `aria-pressed` のスタイルに負けた。選択中かどうかで**クラス自体を切り替える**
+  （`selected ? chipButtonSelected : chipButtonTonal`）
 - 元のスタイルに無いプロパティを足すだけ（`flexShrink` や `w` など）なら `cx()` で問題ない

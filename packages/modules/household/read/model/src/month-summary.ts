@@ -3,6 +3,7 @@ import {
   expectedDaysInMonth,
   isMonthClosed,
   type CategoryBreakdownItemDto,
+  type CategoryTrendDto,
   type CategoryDto,
   type EntryStatus,
   type MonthSummaryDto,
@@ -119,4 +120,31 @@ export function buildCategoryBreakdown(input: {
         share: amount !== null && total !== null && total > 0 ? amount / total : null,
       };
     });
+}
+
+/**
+ * カテゴリごとの月別支出。有効なカテゴリと、期間内に金額があるカテゴリを表示順に並べる。
+ * 未入力の月は 0 円とせず null にする。
+ */
+export function buildCategoryTrend(input: {
+  readonly months: readonly string[];
+  readonly categories: readonly CategoryDto[];
+  readonly expenses: readonly {
+    readonly month: string;
+    readonly categoryId: string;
+    readonly amount: number;
+  }[];
+}): CategoryTrendDto[] {
+  const amountOf = new Map(input.expenses.map((e) => [`${e.categoryId}:${e.month}`, e.amount]));
+  const entered = new Set(input.expenses.map((e) => e.categoryId));
+
+  return input.categories
+    .toSorted((a, b) => a.sortOrder - b.sortOrder)
+    .filter((c) => c.isActive || entered.has(c.id))
+    .map((c) => ({
+      categoryId: c.id,
+      name: c.name,
+      isActive: c.isActive,
+      amounts: input.months.map((month) => amountOf.get(`${c.id}:${month}`) ?? null),
+    }));
 }

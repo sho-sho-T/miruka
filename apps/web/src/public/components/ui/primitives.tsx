@@ -287,6 +287,15 @@ export const chipButtonTonal = css({
   "&[aria-pressed=true]": { bg: "bg.primary.muted" },
 });
 
+/** 複数の中から選んでいる1つを示すチップ（chipButtonTonal と並べて使う） */
+export const chipButtonSelected = css({
+  ...chipBase,
+  border: "none",
+  bg: "bg.primary",
+  color: "text.onPrimary",
+  _hover: { bg: "bg.primary.hover" },
+});
+
 export const textInputStyle = css({
   w: "100%",
   minH: "50px",

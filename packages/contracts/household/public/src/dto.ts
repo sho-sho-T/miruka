@@ -104,10 +104,21 @@ export interface MonthDetailDto {
   readonly breakdown: readonly CategoryBreakdownItemDto[];
 }
 
+/** 1カテゴリ分の月ごとの支出 */
+export interface CategoryTrendDto {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly isActive: boolean;
+  /** MonthlyTrendDto.months と同じ並び。未入力なら null */
+  readonly amounts: readonly (number | null)[];
+}
+
 export interface MonthlyTrendDto {
   readonly endMonth: string;
   /** 古い順 */
   readonly months: readonly MonthSummaryDto[];
+  /** 表示対象のカテゴリ（有効なもの + 期間内に金額があるもの）を表示順に並べたもの */
+  readonly categories: readonly CategoryTrendDto[];
 }
 
 export interface BalanceRecordDto extends AuditDto {

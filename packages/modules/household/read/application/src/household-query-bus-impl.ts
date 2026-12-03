@@ -21,6 +21,7 @@ import type { HouseholdQueryBus, HouseholdQueryResultMap } from "@contracts/hous
 import type { Context } from "@contracts/shared-kernel/server";
 import {
   buildCategoryBreakdown,
+  buildCategoryTrend,
   computeLatestBalances,
   computeMonthEndBalances,
   summarizeMonth,
@@ -154,6 +155,7 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
           categories,
         });
       }),
+      categories: buildCategoryTrend({ months: range, categories, expenses: categoryExpenses }),
     };
   }
 

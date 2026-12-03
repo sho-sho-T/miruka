@@ -1,7 +1,12 @@
 import { datesOfMonth } from "@contracts/household-public";
 import { describe, expect, test } from "vitest";
 
-import { buildCategoryBreakdown, summarizeMonth, type MonthFacts } from "./month-summary";
+import {
+  buildCategoryBreakdown,
+  buildCategoryTrend,
+  summarizeMonth,
+  type MonthFacts,
+} from "./month-summary";
 
 const categories = [
   { id: "housing", isActive: true },
@@ -207,5 +212,38 @@ describe("buildCategoryBreakdown", () => {
     });
     expect(items.map((i) => i.categoryId)).toEqual(["housing", "food", "old"]);
     expect(items.every((i) => i.amount === null && i.share === null)).toBe(true);
+  });
+});
+
+describe("buildCategoryTrend", () => {
+  const trendCategories = [
+    { id: "food", name: "食費", sortOrder: 2, isActive: true, version: 1 },
+    { id: "housing", name: "住居費", sortOrder: 1, isActive: true, version: 1 },
+    { id: "old", name: "旧カテゴリ", sortOrder: 3, isActive: false, version: 1 },
+    { id: "unused", name: "使っていない", sortOrder: 4, isActive: false, version: 1 },
+  ];
+
+  test("月の並びに合わせて金額を並べ、未入力の月は 0 円ではなく null にする", () => {
+    const trend = buildCategoryTrend({
+      months: ["2026-10", "2026-11", "2026-12"],
+      categories: trendCategories,
+      expenses: [
+        { month: "2026-10", categoryId: "food", amount: 50000 },
+        { month: "2026-12", categoryId: "food", amount: 0 },
+        { month: "2026-11", categoryId: "housing", amount: 80000 },
+      ],
+    });
+    expect(trend.find((c) => c.categoryId === "food")?.amounts).toEqual([50000, null, 0]);
+    expect(trend.find((c) => c.categoryId === "housing")?.amounts).toEqual([null, 80000, null]);
+  });
+
+  test("有効なカテゴリと期間内に金額がある無効カテゴリを、表示順に並べる", () => {
+    const trend = buildCategoryTrend({
+      months: ["2026-11", "2026-12"],
+      categories: trendCategories,
+      expenses: [{ month: "2026-11", categoryId: "old", amount: 1200 }],
+    });
+    expect(trend.map((c) => c.categoryId)).toEqual(["housing", "food", "old"]);
+    expect(trend.at(-1)).toMatchObject({ isActive: false, amounts: [1200, null] });
   });
 });

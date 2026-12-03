@@ -65,4 +65,33 @@ describe("HouseholdQueryBusImpl", () => {
     expect(assets.monthEnds).toHaveLength(6);
     expect(assets.changeFromPreviousMonthEnd).toBeNull();
   });
+
+  test("月別推移には、カテゴリごとの月別支出も含める", async () => {
+    const bus = new HouseholdQueryBusImpl(
+      {
+        ...emptyRepository,
+        listCategoryExpenses: async () => [
+          {
+            month: "2026-11",
+            categoryId: "food",
+            amount: 42000,
+            version: 1,
+            updatedAt: "2026-12-01T00:00:00Z",
+            updatedByName: null,
+          },
+        ],
+      },
+      clock,
+    );
+    const trend = (
+      await bus.execute(
+        { queryType: HouseholdQueryType.GetMonthlyTrend, endMonth: "2026-12", months: 3 },
+        createProtectedContext("u"),
+      )
+    )._unsafeUnwrap();
+    expect(trend.months.map((m) => m.month)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(trend.categories).toEqual([
+      { categoryId: "food", name: "食費", isActive: true, amounts: [null, 42000, null] },
+    ]);
+  });
 });
