@@ -11,7 +11,13 @@ import { buildUserPrompt, RESPONSE_SCHEMA, SYSTEM_INSTRUCTION } from "./prompt";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-carbon";
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_TIMEOUT_MS = 60_000;
+/**
+ * 1回の呼び出しを待つ上限。思考するモデル（gemini-4-carbon など）は応答に数分かかることがある。
+ * 多くて2回呼ぶので、2回分が REVIEW_LOCK_SECONDS に収まる長さにしておく。
+ */
+const DEFAULT_TIMEOUT_MS = 240_000;
+/** 文章を書くだけなので、思考は浅くして待ち時間と費用を抑える */
+const THINKING = { thinkingConfig: { thinkingLevel: "low" } };
 
 export interface GeminiReviewWriterOptions {
   readonly apiKey: string;
@@ -27,7 +33,12 @@ export interface GeminiReviewWriterOptions {
  * どの形でも、返ってきた内容は呼び出し側（GenerateMonthlyReviewHandler）が検証する。
  */
 const OUTPUT_CONFIGS: readonly (Record<string, unknown> | null)[] = [
-  { responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: RESPONSE_SCHEMA } } },
+  {
+    ...THINKING,
+    responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: RESPONSE_SCHEMA } },
+  },
+  { ...THINKING, responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
+  // 思考の深さの指定を受け付けないモデル向け
   { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
   // 指定なし（プロンプトの指示だけで JSON を書かせる）
   null,

@@ -172,7 +172,7 @@ describe("AI 家計レビューの作成", () => {
     expect(writer.inputs).toHaveLength(0);
   });
 
-  test("同じ月を相手が作成中なら AI を呼ばない。止まったままの作成は3分で無効になる", async () => {
+  test("同じ月を相手が作成中なら AI を呼ばない。止まったままの作成は10分で無効になる", async () => {
     const running = (startedAt: string) =>
       reviews.generations.push({
         id: `running-${startedAt}`,
@@ -192,7 +192,7 @@ describe("AI 家計レビューの作成", () => {
     expect(blocked.inputs).toHaveLength(0);
 
     reviews.generations.length = 0;
-    running("2026-12-04T02:50:00.000Z");
+    running("2026-12-04T02:45:00.000Z");
     const retried = await busWith(new FakeWriter([okResult(good)])).execute(generate(), taro);
     expect(retried.isOk()).toBe(true);
     expect(reviews.generations.map((g) => g.status)).toEqual(["failed", "succeeded"]);

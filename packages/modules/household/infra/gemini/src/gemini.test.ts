@@ -206,6 +206,9 @@ describe("GeminiReviewWriter", () => {
     expect((await writer.write(input)).ok).toBe(true);
     expect(bodies).toHaveLength(2);
     expect(bodies[1]!.generationConfig).toHaveProperty("responseJsonSchema");
+    expect(bodies[1]!.generationConfig).toMatchObject({
+      thinkingConfig: { thinkingLevel: "low" },
+    });
 
     // 2回目からは、うまくいった指定で始める
     expect((await writer.write(input)).ok).toBe(true);

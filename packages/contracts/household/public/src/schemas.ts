@@ -39,7 +39,7 @@ export type TrendMonths = z.infer<typeof TrendMonthsSchema>;
 /** 1日に作れるレビューの回数（全月の合計）。AI の利用料が想定外に増えないための上限 */
 export const REVIEW_DAILY_LIMIT = 10;
 /** 作成中とみなす時間（秒）。これを過ぎた「作成中」は失敗として扱う */
-export const REVIEW_LOCK_SECONDS = 180;
+export const REVIEW_LOCK_SECONDS = 600;
 
 export const ReviewTopicSchema = z.enum(["everyday", "special", "trend", "assets", "rhythm"]);
 export type ReviewTopic = z.infer<typeof ReviewTopicSchema>;
