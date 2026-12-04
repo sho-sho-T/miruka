@@ -1,4 +1,4 @@
-import type { AccountKind } from "./schemas";
+import type { AccountKind, ReviewContentDto, ReviewGeneratorKind } from "./schemas";
 
 /** 監査情報。updatedByName はユーザーの表示名（不明なら null） */
 export interface AuditDto {
@@ -169,4 +169,163 @@ export interface AssetOverviewDto {
   readonly monthEnds: readonly MonthEndBalanceDto[];
   /** すべての残高記録（新しい順） */
   readonly history: readonly BalanceRecordDto[];
+}
+
+// ---------------------------------------------------------------------------
+// AI 家計レビュー
+// ---------------------------------------------------------------------------
+
+export interface ReviewMonthTotalsDto {
+  readonly month: string;
+  readonly income: number | null;
+  readonly expense: number | null;
+  readonly balance: number | null;
+}
+
+/**
+ * カテゴリの性格。過去の記録から機械的に判定する
+ * - everyday: ほぼ毎月お金が出ていく（ふだんの生活費）
+ * - occasional: 出ていく月のほうが少ない（結婚式・家具・旅行など、その月ならではの出費）
+ * - unknown: 記録が少なく判定できない
+ */
+export type ReviewCategoryKind = "everyday" | "occasional" | "unknown";
+
+export interface ReviewCategoryFactDto {
+  readonly name: string;
+  readonly amount: number | null;
+  /** カテゴリ合計に対する割合（%・整数） */
+  readonly sharePercent: number | null;
+  readonly previousAmount: number | null;
+  readonly lastYearAmount: number | null;
+  /** 過去の月（対象月を除く）の中央値。記録が2か月未満なら null */
+  readonly typicalAmount: number | null;
+  /** amount − typicalAmount */
+  readonly diffFromTypical: number | null;
+  /** 過去の月のうち、このカテゴリの記録がある月数 */
+  readonly recordedMonths: number;
+  /** そのうち 1円以上の支出があった月数 */
+  readonly spentMonths: number;
+  readonly kind: ReviewCategoryKind;
+  /** 対象月まで続けて増えている / 減っている月数（3か月以上のときだけ） */
+  readonly streak: { readonly direction: "up" | "down"; readonly months: number } | null;
+  /** 記録のある期間でいちばん大きい金額か */
+  readonly isHighestInPeriod: boolean;
+}
+
+export interface ReviewDayGroupDto {
+  readonly days: number;
+  readonly total: number;
+  readonly averagePerDay: number;
+}
+
+/**
+ * AI に渡す「その月の事実」。数値はすべてここで計算済みのもので、AI には計算させない。
+ * レビューと一緒に保存し、画面や印刷で「元にした数字」として見せる。
+ */
+export interface ReviewFactsDto {
+  readonly month: string;
+  readonly isClosed: boolean;
+  readonly completeness: {
+    readonly daysInMonth: number;
+    readonly dailyEnteredDays: number;
+    readonly categoryEnteredCount: number;
+    readonly categoryExpectedCount: number;
+    readonly hasIncome: boolean;
+    readonly hasMonthEndAssets: boolean;
+    /** 日別の合計 − カテゴリ別の合計 */
+    readonly difference: number | null;
+  };
+  readonly totals: ReviewMonthTotalsDto;
+  readonly previousMonth: ReviewMonthTotalsDto;
+  /** 前年の同じ月。記録が無ければ null */
+  readonly sameMonthLastYear: ReviewMonthTotalsDto | null;
+  readonly history: {
+    /** 対象月より前の、記録がある月（古い順・最大12か月） */
+    readonly months: readonly (ReviewMonthTotalsDto & { readonly assetsTotal: number | null })[];
+    /** 過去の月の支出の中央値 */
+    readonly typicalExpense: number | null;
+    readonly typicalIncome: number | null;
+    /** 対象月の支出が、記録のある月の中で大きいほうから何番目か */
+    readonly expenseRank: { readonly rank: number; readonly of: number } | null;
+  };
+  /** ふだんの支出と、この月ならではの支出。過去のカテゴリ別の記録が3か月未満なら null */
+  readonly spending: {
+    readonly everydayTotal: number;
+    /** 同じカテゴリ群の、過去の月の合計の中央値 */
+    readonly everydayTypical: number | null;
+    readonly everydayDiff: number | null;
+    readonly occasionalTotal: number;
+    readonly occasionalCategoryNames: readonly string[];
+    /** 判定に使った過去の月数 */
+    readonly basisMonths: number;
+  } | null;
+  readonly categories: readonly ReviewCategoryFactDto[];
+  readonly daily: {
+    readonly enteredDays: number;
+    /** 0円と記録した日数 */
+    readonly noSpendDays: number;
+    readonly averagePerDay: number;
+    readonly topDays: readonly {
+      readonly date: string;
+      readonly weekday: string;
+      readonly amount: number;
+      readonly sharePercent: number;
+    }[];
+    readonly weekend: ReviewDayGroupDto;
+    readonly weekday: ReviewDayGroupDto;
+    /** 1〜15日の合計 */
+    readonly firstHalfTotal: number;
+    /** 16日〜月末の合計 */
+    readonly secondHalfTotal: number;
+  } | null;
+  readonly assets: {
+    readonly monthEndTotal: number | null;
+    /** 前月末からの増減 */
+    readonly change: number | null;
+    /** 資産の増減 − 月間収支。記録していないお金の動きの目安 */
+    readonly gapFromBalance: number | null;
+    readonly accounts: readonly {
+      readonly kind: AccountKind;
+      readonly monthEnd: number | null;
+      readonly change: number | null;
+    }[];
+    readonly changeOverHalfYear: number | null;
+    readonly changeOverYear: number | null;
+  };
+  /** 対象月のメモ */
+  readonly memo: string | null;
+  /** 過去の月のメモ（新しい順・抜粋） */
+  readonly pastMemos: readonly { readonly month: string; readonly body: string }[];
+}
+
+export interface MonthlyReviewDto {
+  readonly month: string;
+  readonly content: ReviewContentDto;
+  /** レビューを作ったときの事実（元にした数字） */
+  readonly facts: ReviewFactsDto;
+  readonly model: string;
+  readonly generatedAt: string;
+  readonly generatedByName: string | null;
+}
+
+export interface MonthlyReviewStateDto {
+  readonly month: string;
+  readonly review: MonthlyReviewDto | null;
+  /** レビューを作ったあとに、記録やメモが変わった */
+  readonly isStale: boolean;
+  /** レビューを作れるだけの記録があるか */
+  readonly canGenerate: boolean;
+  /** まだそろっていない記録（そろえてから作るとより確かな内容になる） */
+  readonly missing: readonly string[];
+  readonly generator: ReviewGeneratorKind;
+  /** いま（相手が）作成中 */
+  readonly inProgress: boolean;
+  /** きょう、あと何回作れるか */
+  readonly remainingToday: number;
+}
+
+export interface MonthlyReviewIndexItemDto {
+  readonly month: string;
+  readonly headline: string;
+  readonly generatedAt: string;
 }

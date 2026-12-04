@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  index,
   integer,
   primaryKey,
   sqliteTable,
@@ -176,3 +177,51 @@ export const monthlyMemosTable = sqliteTable("monthly_memos", {
   body: text("body").notNull(),
   ...audit,
 });
+
+// ---------------------------------------------------------------------------
+// AI 家計レビュー
+// ---------------------------------------------------------------------------
+
+/** 月ごとの AI 家計レビュー（1か月に1件。作り直すと置き換わる） */
+export const monthlyReviewsTable = sqliteTable("monthly_reviews", {
+  yearMonth: text("year_month").primaryKey(),
+  /** レビューの本文（ReviewContentDto の JSON） */
+  content: text("content").notNull(),
+  /** 作成時に AI に渡した事実（ReviewFactsDto の JSON） */
+  facts: text("facts").notNull(),
+  /** 材料（記録・メモ）のハッシュ。作成後に記録が変わったかの判定に使う */
+  inputHash: text("input_hash").notNull(),
+  model: text("model").notNull(),
+  ...audit,
+});
+
+/**
+ * レビュー作成の履歴。二重作成の防止（同じ月の running は1件だけ）、
+ * 1日の回数制限、利用量（トークン数）の確認に使う
+ */
+export const reviewGenerationsTable = sqliteTable(
+  "review_generations",
+  {
+    id: text("id").primaryKey(),
+    yearMonth: text("year_month").notNull(),
+    status: text("status", { enum: ["running", "succeeded", "failed"] }).notNull(),
+    startedAt: text("started_at").notNull(),
+    startedBy: text("started_by").notNull(),
+    finishedAt: text("finished_at"),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    /** 失敗の理由（利用者のデータは入れない） */
+    errorCode: text("error_code"),
+  },
+  (t) => [
+    uniqueIndex("review_generations_running_unique")
+      .on(t.yearMonth)
+      .where(sql`${t.status} = 'running'`),
+    index("review_generations_started_at_idx").on(t.startedAt),
+    check(
+      "review_generations_status_valid",
+      sql`${t.status} IN ('running', 'succeeded', 'failed')`,
+    ),
+  ],
+);

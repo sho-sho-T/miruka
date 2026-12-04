@@ -25,6 +25,9 @@ const statusByTag: Record<string, number> = {
   HouseholdConflict: 409,
   HouseholdNotFound: 404,
   HouseholdUnauthorized: 401,
+  HouseholdReviewUnavailable: 503,
+  HouseholdReviewLimit: 429,
+  HouseholdReviewGeneration: 502,
 };
 
 function toUserFacingError(error: AppError): UserFacingError {

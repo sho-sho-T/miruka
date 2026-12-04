@@ -1,6 +1,8 @@
 import {
   HouseholdQueryType,
   HouseholdUnauthorizedError,
+  REVIEW_DAILY_LIMIT,
+  REVIEW_LOCK_SECONDS,
   UnknownHouseholdOperationError,
   addMonths,
   firstDayOfMonth,
@@ -11,23 +13,31 @@ import {
   type CategoryDto,
   type GetAssetOverviewQuery,
   type GetMonthDetailQuery,
+  type GetMonthlyReviewQuery,
   type GetMonthlyTrendQuery,
   type HouseholdError,
   type HouseholdQuery,
   type MonthDetailDto,
+  type MonthlyReviewIndexItemDto,
+  type MonthlyReviewStateDto,
   type MonthlyTrendDto,
+  type ReviewGeneratorKind,
 } from "@contracts/household-public";
 import type { HouseholdQueryBus, HouseholdQueryResultMap } from "@contracts/household-server";
 import type { Context } from "@contracts/shared-kernel/server";
 import {
   buildCategoryBreakdown,
   buildCategoryTrend,
+  canGenerateReview,
   computeLatestBalances,
   computeMonthEndBalances,
+  reviewMissingNotes,
   summarizeMonth,
   type HouseholdReadRepository,
 } from "@modules/household-read-model";
 import { ResultAsync, errAsync } from "neverthrow";
+
+import { ReviewFactsService } from "./review-facts-service";
 
 export type Clock = () => Date;
 
@@ -40,11 +50,23 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
   return map;
 }
 
+export interface HouseholdQueryBusOptions {
+  /** AI レビューを書く仕組み。画面に「使える / 未設定 / サンプル」を伝える */
+  readonly reviewGenerator?: ReviewGeneratorKind;
+}
+
 export class HouseholdQueryBusImpl implements HouseholdQueryBus {
+  private readonly reviewFacts: ReviewFactsService;
+  private readonly reviewGenerator: ReviewGeneratorKind;
+
   constructor(
     private readonly repository: HouseholdReadRepository,
     private readonly clock: Clock = () => new Date(),
-  ) {}
+    options: HouseholdQueryBusOptions = {},
+  ) {
+    this.reviewFacts = new ReviewFactsService(repository, clock);
+    this.reviewGenerator = options.reviewGenerator ?? "none";
+  }
 
   execute<TQuery extends HouseholdQuery>(
     query: TQuery,
@@ -61,6 +83,10 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
           return this.getAssetOverview(query as GetAssetOverviewQuery);
         case HouseholdQueryType.GetCategories:
           return this.getCategories();
+        case HouseholdQueryType.GetMonthlyReview:
+          return this.getMonthlyReview(query as GetMonthlyReviewQuery);
+        case HouseholdQueryType.ListMonthlyReviews:
+          return this.listMonthlyReviews();
         default:
           return null;
       }
@@ -79,6 +105,42 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
 
   private async getCategories(): Promise<readonly CategoryDto[]> {
     return this.repository.listCategories();
+  }
+
+  private async listMonthlyReviews(): Promise<readonly MonthlyReviewIndexItemDto[]> {
+    return this.repository.listReviews();
+  }
+
+  private async getMonthlyReview({ month }: GetMonthlyReviewQuery): Promise<MonthlyReviewStateDto> {
+    const now = this.clock().getTime();
+    const [{ facts, inputHash }, stored, inProgress, usedToday] = await Promise.all([
+      this.reviewFacts.build(month),
+      this.repository.findReview(month),
+      this.repository.hasRunningReviewGeneration(
+        month,
+        new Date(now - REVIEW_LOCK_SECONDS * 1000).toISOString(),
+      ),
+      this.repository.countReviewGenerationsSince(new Date(now - 86_400_000).toISOString()),
+    ]);
+    return {
+      month,
+      review: stored
+        ? {
+            month: stored.month,
+            content: stored.content,
+            facts: stored.facts,
+            model: stored.model,
+            generatedAt: stored.generatedAt,
+            generatedByName: stored.generatedByName,
+          }
+        : null,
+      isStale: stored !== null && stored.inputHash !== inputHash,
+      canGenerate: canGenerateReview(facts),
+      missing: reviewMissingNotes(facts),
+      generator: this.reviewGenerator,
+      inProgress,
+      remainingToday: Math.max(0, REVIEW_DAILY_LIMIT - usedToday),
+    };
   }
 
   private async getMonthDetail({ month }: GetMonthDetailQuery): Promise<MonthDetailDto> {

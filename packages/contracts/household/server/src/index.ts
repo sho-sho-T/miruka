@@ -6,6 +6,8 @@ import type {
   HouseholdQuery,
   HouseholdQueryType,
   MonthDetailDto,
+  MonthlyReviewIndexItemDto,
+  MonthlyReviewStateDto,
   MonthlyTrendDto,
 } from "@contracts/household-public";
 import type { CommandBus, Context } from "@contracts/shared-kernel/server";
@@ -20,6 +22,8 @@ export interface HouseholdQueryResultMap {
   [HouseholdQueryType.GetMonthlyTrend]: MonthlyTrendDto;
   [HouseholdQueryType.GetAssetOverview]: AssetOverviewDto;
   [HouseholdQueryType.GetCategories]: readonly CategoryDto[];
+  [HouseholdQueryType.GetMonthlyReview]: MonthlyReviewStateDto;
+  [HouseholdQueryType.ListMonthlyReviews]: readonly MonthlyReviewIndexItemDto[];
 }
 
 /** クエリの種類ごとに戻り値の型が決まるバス */

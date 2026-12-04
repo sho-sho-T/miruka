@@ -1,6 +1,11 @@
 import { Container } from "@lib/server-di";
-import { D1HouseholdReadRepository, D1HouseholdWriteRepository } from "@modules/household-infra-d1";
-import { HouseholdQueryBusImpl } from "@modules/household-read-application";
+import {
+  D1HouseholdReadRepository,
+  D1HouseholdWriteRepository,
+  D1MonthlyReviewRepository,
+} from "@modules/household-infra-d1";
+import { GeminiReviewWriter, SampleReviewWriter } from "@modules/household-infra-gemini";
+import { HouseholdQueryBusImpl, ReviewFactsService } from "@modules/household-read-application";
 import { HouseholdCommandBusImpl } from "@modules/household-write-application";
 import {
   loggingCommandMiddleware,
@@ -11,6 +16,8 @@ import { EnsureUserHandler, UserCommandBusImpl } from "@modules/user-write-appli
 import { createD1Database } from "@platform/db-d1";
 import { getRequest } from "@tanstack/react-start/server";
 import { ResultAsync } from "neverthrow";
+
+import { config } from "~/config";
 
 import { AuthError, resolveIdentity } from "../auth/identity.server";
 import { type AppEnv, getCloudflareEnv } from "../platform/cloudflare.server";
@@ -28,11 +35,41 @@ root.registerFactory(
   "scoped",
 );
 
+/**
+ * AI 家計レビューを書く仕組み。
+ * - GEMINI_API_KEY があれば Gemini
+ * - 無ければ、ローカル（APP_ENV=local）ではサンプル、本番では未設定（作成を断る）
+ */
+root.registerFactory(
+  Tokens.reviewGenerator,
+  () => {
+    const apiKey = config.geminiApiKey;
+    if (apiKey) {
+      return {
+        kind: "gemini" as const,
+        writer: new GeminiReviewWriter({ apiKey, model: config.geminiModel }),
+      };
+    }
+    if (config.appEnv === "local") {
+      return { kind: "sample" as const, writer: new SampleReviewWriter() };
+    }
+    return { kind: "none" as const, writer: null };
+  },
+  "scoped",
+);
+
 root.registerFactory(
   Tokens.householdCommandBus,
   (r) => {
+    const database = r.resolve(Tokens.database);
     const rawBus = new HouseholdCommandBusImpl(
-      new D1HouseholdWriteRepository(r.resolve(Tokens.database)),
+      new D1HouseholdWriteRepository(database),
+      undefined,
+      {
+        repository: new D1MonthlyReviewRepository(database),
+        facts: new ReviewFactsService(new D1HouseholdReadRepository(database)),
+        writer: r.resolve(Tokens.reviewGenerator).writer,
+      },
     );
     return withCommandMiddleware(rawBus, [loggingCommandMiddleware()]);
   },
@@ -41,7 +78,14 @@ root.registerFactory(
 
 root.registerFactory(
   Tokens.householdQueryBus,
-  (r) => new HouseholdQueryBusImpl(new D1HouseholdReadRepository(r.resolve(Tokens.database))),
+  (r) =>
+    new HouseholdQueryBusImpl(
+      new D1HouseholdReadRepository(r.resolve(Tokens.database)),
+      undefined,
+      {
+        reviewGenerator: r.resolve(Tokens.reviewGenerator).kind,
+      },
+    ),
   "scoped",
 );
 

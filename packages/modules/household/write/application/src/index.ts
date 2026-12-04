@@ -11,3 +11,5 @@ export { SaveDailyExpensesHandler } from "./handlers/save-daily-expenses-handler
 export { SaveMonthlyIncomeHandler } from "./handlers/save-monthly-income-handler";
 export { SaveMonthlyMemoHandler } from "./handlers/save-monthly-memo-handler";
 export type { Clock } from "./handlers/shared";
+export { GenerateMonthlyReviewHandler } from "./handlers/generate-monthly-review-handler";
+export type { ReviewDependencies } from "./handlers/generate-monthly-review-handler";

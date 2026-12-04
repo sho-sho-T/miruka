@@ -14,3 +14,17 @@ export type {
   CategoryRecord,
   HouseholdWriteRepository,
 } from "./repository";
+export { extractFigures, findUngroundedFigures } from "./review";
+export type {
+  MonthlyReviewRepository,
+  PreviousReviewDigest,
+  ReviewFactsProvider,
+  ReviewGenerationStart,
+  ReviewGenerationUsage,
+  ReviewToSave,
+  ReviewWriter,
+  ReviewWriterFailureReason,
+  ReviewWriterInput,
+  ReviewWriterResult,
+  ReviewWriterUsage,
+} from "./review";

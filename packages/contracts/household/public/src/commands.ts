@@ -21,6 +21,7 @@ export enum HouseholdCommandType {
   UpdateCategory = "UpdateCategory",
   ReorderCategories = "ReorderCategories",
   RenameAccount = "RenameAccount",
+  GenerateMonthlyReview = "GenerateMonthlyReview",
 }
 
 /** amount が null のエントリは「未入力に戻す（削除）」を意味する */
@@ -139,6 +140,17 @@ export const RenameAccountCommandSchema = commandSchema(HouseholdCommandType.Ren
 });
 export type RenameAccountCommand = z.infer<typeof RenameAccountCommandSchema>;
 
+/**
+ * その月の AI 家計レビューを作る（既にあれば置き換える）。
+ * 材料はサーバーが DB から集めるため、画面からは対象月だけを送る。
+ */
+export const GenerateMonthlyReviewCommandSchema = commandSchema(
+  HouseholdCommandType.GenerateMonthlyReview,
+).extend({
+  month: YearMonthSchema,
+});
+export type GenerateMonthlyReviewCommand = z.infer<typeof GenerateMonthlyReviewCommandSchema>;
+
 export const HouseholdCommandSchema = z.discriminatedUnion("commandType", [
   SaveDailyExpensesCommandSchema,
   SaveCategoryExpensesCommandSchema,
@@ -149,5 +161,6 @@ export const HouseholdCommandSchema = z.discriminatedUnion("commandType", [
   UpdateCategoryCommandSchema,
   ReorderCategoriesCommandSchema,
   RenameAccountCommandSchema,
+  GenerateMonthlyReviewCommandSchema,
 ]);
 export type HouseholdCommand = z.infer<typeof HouseholdCommandSchema>;

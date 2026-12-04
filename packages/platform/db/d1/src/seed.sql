@@ -4,6 +4,8 @@ DELETE FROM monthly_category_expenses;
 DELETE FROM monthly_incomes;
 DELETE FROM account_balances;
 DELETE FROM monthly_memos;
+DELETE FROM monthly_reviews;
+DELETE FROM review_generations;
 DELETE FROM expense_categories WHERE created_by <> 'system';
 UPDATE expense_categories SET is_active = 1, version = 1, updated_by = 'system';
 UPDATE expense_categories SET name = '住居費', sort_order = 1 WHERE id = 'housing';

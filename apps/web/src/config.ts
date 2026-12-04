@@ -19,6 +19,13 @@ export const config = {
   get allowedEmails() {
     return parseAllowedEmails(env.ALLOWED_GOOGLE_EMAILS);
   },
+  /** AI 家計レビュー用。キーはサーバーの中だけで使い、画面には渡さない */
+  get geminiApiKey() {
+    return env.GEMINI_API_KEY?.trim() || null;
+  },
+  get geminiModel() {
+    return env.GEMINI_MODEL?.trim() || undefined;
+  },
   get displayNames() {
     return parseDisplayNames(env.USER_DISPLAY_NAMES);
   },

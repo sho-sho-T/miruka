@@ -112,3 +112,24 @@
     transform: none !important;
   }
 }
+
+/* AI 家計レビュー（A4 縦）。画面ではカードで読み、印刷のときだけこのレイアウトを出す */
+.review-sheet {
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 10pt;
+  line-height: 1.6;
+}
+
+@media print {
+  /* 月次レポートに続けて印刷するときは、新しいページから始める */
+  .review-sheet-next-page {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
+/* <details> の開閉に合わせて矢印を回す */
+details[open] > summary .disclosure-chevron {
+  transform: rotate(90deg);
+}

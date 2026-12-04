@@ -18,6 +18,11 @@ const emptyRepository: HouseholdReadRepository = {
   listCategoryExpenses: async () => [],
   listIncomes: async () => [],
   findMemo: async () => null,
+  listMemos: async () => [],
+  findReview: async () => null,
+  listReviews: async () => [],
+  hasRunningReviewGeneration: async () => false,
+  countReviewGenerationsSince: async () => 0,
   listBalances: async () => [],
 };
 
@@ -93,5 +98,90 @@ describe("HouseholdQueryBusImpl", () => {
     expect(trend.categories).toEqual([
       { categoryId: "food", name: "食費", isActive: true, amounts: [null, 42000, null] },
     ]);
+  });
+
+  describe("AI 家計レビュー", () => {
+    const reviewOf = async (repository: HouseholdReadRepository, month = "2026-11") =>
+      (
+        await new HouseholdQueryBusImpl(repository, clock, { reviewGenerator: "gemini" }).execute(
+          { queryType: HouseholdQueryType.GetMonthlyReview, month },
+          createProtectedContext("u"),
+        )
+      )._unsafeUnwrap();
+
+    const withExpenses: HouseholdReadRepository = {
+      ...emptyRepository,
+      listDailyExpenses: async () => [
+        { date: "2026-11-01", amount: 1200, version: 1, updatedAt: "", updatedByName: null },
+      ],
+      sumDailyExpensesByMonth: async () => [{ month: "2026-11", total: 1200, enteredDays: 1 }],
+    };
+
+    test("支出の記録が無い月は、レビューを作れない", async () => {
+      const state = await reviewOf(emptyRepository);
+      expect(state).toMatchObject({
+        review: null,
+        canGenerate: false,
+        isStale: false,
+        generator: "gemini",
+        inProgress: false,
+        remainingToday: 10,
+      });
+    });
+
+    test("記録があれば作れる。足りない記録と、きょうの残り回数を伝える", async () => {
+      const state = await reviewOf({
+        ...withExpenses,
+        countReviewGenerationsSince: async () => 4,
+      });
+      expect(state.canGenerate).toBe(true);
+      expect(state.missing).toContain("日別の支出があと29日分");
+      expect(state.remainingToday).toBe(6);
+    });
+
+    test("作ったあとに記録が変わったレビューは「古い」と分かる", async () => {
+      const stored = {
+        month: "2026-11",
+        content: {
+          headline: "見出し",
+          summary: "まとめ",
+          observations: [],
+          appreciations: [],
+          questions: ["問い"],
+          lookingAhead: null,
+        },
+        facts: {} as never,
+        inputHash: "old-hash",
+        model: "gemini-3.8-flash",
+        generatedAt: "2026-12-01T00:00:00.000Z",
+        generatedByName: "たろう",
+      };
+      const stale = await reviewOf({ ...withExpenses, findReview: async () => stored });
+      expect(stale.isStale).toBe(true);
+      expect(stale.review).toMatchObject({
+        model: "gemini-3.8-flash",
+        generatedByName: "たろう",
+      });
+      expect(stale.review).not.toHaveProperty("inputHash");
+
+      // 同じ材料から作ったハッシュなら「最新」
+      const { ReviewFactsService } = await import("./review-facts-service");
+      const { inputHash } = await new ReviewFactsService(withExpenses, clock).build("2026-11");
+      const fresh = await reviewOf({
+        ...withExpenses,
+        findReview: async () => ({ ...stored, inputHash }),
+      });
+      expect(fresh.isStale).toBe(false);
+    });
+
+    test("未設定のときは generator が none になる", async () => {
+      const state = (
+        await new HouseholdQueryBusImpl(emptyRepository, clock).execute(
+          { queryType: HouseholdQueryType.GetMonthlyReview, month: "2026-11" },
+          createProtectedContext("u"),
+        )
+      )._unsafeUnwrap();
+      expect(state.generator).toBe("none");
+    });
   });
 });

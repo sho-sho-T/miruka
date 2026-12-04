@@ -55,6 +55,8 @@ export async function clearHouseholdData(d1: D1Database): Promise<void> {
     "monthly_incomes",
     "account_balances",
     "monthly_memos",
+    "monthly_reviews",
+    "review_generations",
   ]) {
     await d1.prepare(`DELETE FROM ${table}`).run();
   }

@@ -6,12 +6,26 @@ import type {
   DailyExpenseDto,
   IncomeDto,
   MemoDto,
+  MonthlyReviewIndexItemDto,
+  ReviewContentDto,
+  ReviewFactsDto,
 } from "@contracts/household-public";
 
 export interface MonthlyDailyTotal {
   readonly month: string;
   readonly total: number;
   readonly enteredDays: number;
+}
+
+/** 保存されているレビュー（本文は保存時に検証済み） */
+export interface StoredReview {
+  readonly month: string;
+  readonly content: ReviewContentDto;
+  readonly facts: ReviewFactsDto;
+  readonly inputHash: string;
+  readonly model: string;
+  readonly generatedAt: string;
+  readonly generatedByName: string | null;
 }
 
 export interface HouseholdReadRepository {
@@ -27,6 +41,14 @@ export interface HouseholdReadRepository {
   ): Promise<(CategoryExpenseDto & { readonly month: string })[]>;
   listIncomes(fromMonth: string, toMonth: string): Promise<IncomeDto[]>;
   findMemo(month: string): Promise<MemoDto | null>;
+  listMemos(fromMonth: string, toMonth: string): Promise<MemoDto[]>;
+  findReview(month: string): Promise<StoredReview | null>;
+  /** レビューがある月の一覧（新しい月から） */
+  listReviews(): Promise<MonthlyReviewIndexItemDto[]>;
+  /** その月のレビューを作成中か（startedAfter より前に始まったものは無効とみなす） */
+  hasRunningReviewGeneration(month: string, startedAfter: string): Promise<boolean>;
+  /** since 以降に始めたレビュー作成の回数（失敗も含む） */
+  countReviewGenerationsSince(since: string): Promise<number>;
   /** すべての残高記録（新しい順） */
   listBalances(): Promise<BalanceRecordDto[]>;
 }

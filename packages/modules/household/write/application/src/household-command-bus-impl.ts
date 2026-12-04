@@ -14,6 +14,10 @@ import {
   ReorderCategoriesHandler,
   UpdateCategoryHandler,
 } from "./handlers/category-handlers";
+import {
+  GenerateMonthlyReviewHandler,
+  type ReviewDependencies,
+} from "./handlers/generate-monthly-review-handler";
 import { RenameAccountHandler } from "./handlers/rename-account-handler";
 import { SaveAccountBalancesHandler } from "./handlers/save-account-balances-handler";
 import { SaveCategoryExpensesHandler } from "./handlers/save-category-expenses-handler";
@@ -32,8 +36,14 @@ export class HouseholdCommandBusImpl implements HouseholdCommandBus {
   private readonly updateCategory: UpdateCategoryHandler;
   private readonly reorderCategories: ReorderCategoriesHandler;
   private readonly renameAccount: RenameAccountHandler;
+  private readonly generateMonthlyReview: GenerateMonthlyReviewHandler;
 
-  constructor(repository: HouseholdWriteRepository, clock: Clock = () => new Date()) {
+  /** review を渡さなければ、AI 家計レビューの作成は「未設定」として断る */
+  constructor(
+    repository: HouseholdWriteRepository,
+    clock: Clock = () => new Date(),
+    review: ReviewDependencies | null = null,
+  ) {
     this.saveDailyExpenses = new SaveDailyExpensesHandler(repository, clock);
     this.saveCategoryExpenses = new SaveCategoryExpensesHandler(repository, clock);
     this.saveMonthlyIncome = new SaveMonthlyIncomeHandler(repository, clock);
@@ -43,6 +53,7 @@ export class HouseholdCommandBusImpl implements HouseholdCommandBus {
     this.updateCategory = new UpdateCategoryHandler(repository, clock);
     this.reorderCategories = new ReorderCategoriesHandler(repository, clock);
     this.renameAccount = new RenameAccountHandler(repository, clock);
+    this.generateMonthlyReview = new GenerateMonthlyReviewHandler(review, clock);
   }
 
   execute(command: HouseholdCommand, context: Context): ResultAsync<void, HouseholdError> {
@@ -65,6 +76,8 @@ export class HouseholdCommandBusImpl implements HouseholdCommandBus {
         return this.reorderCategories.execute(command, context);
       case HouseholdCommandType.RenameAccount:
         return this.renameAccount.execute(command, context);
+      case HouseholdCommandType.GenerateMonthlyReview:
+        return this.generateMonthlyReview.execute(command, context);
       default:
         return errAsync(
           new UnknownHouseholdOperationError((command as HouseholdCommand).commandType),

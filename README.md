@@ -5,6 +5,7 @@
 - 共通口座への入金、日別支出・カテゴリ別支出、2つの共通口座の残高、月次メモを記録する
 - ホームで「いまの共通資産合計」を確認し、きょうの支出をその場で記録できる。月のようす・ふたりで話すきっかけ・メモ・推移が続く
 - 月次レポートを A4 縦1枚で印刷・PDF 保存、支出を CSV（UTF-8 BOM）で出力できる
+- 「ふりかえり」で、その月の記録とメモをもとにした AI 家計レビュー（Google Gemini）を作り、保存・印刷できる
 - ログインは Google のみ。サーバー側のホワイトリストに登録した2アカウントだけが使える
 
 設計と、要件の不明点に対して採用した方針は [docs/DESIGN.md](docs/DESIGN.md) にまとめている。
@@ -15,19 +16,20 @@ DDD（ドメイン駆動設計）に基づくモノレポ構成で、bounded con
 
 ## 技術スタック
 
-| カテゴリ              | 技術                                |
-| --------------------- | ----------------------------------- |
-| フレームワーク        | TanStack Start, React 19            |
-| ランタイム            | Cloudflare Workers                  |
-| データベース          | Cloudflare D1 (SQLite), Drizzle ORM |
-| 認証                  | Auth.js (Google, D1 Adapter)        |
-| パッケージマネージャ  | Bun                                 |
-| ビルド                | Vite, Turborepo                     |
-| タスクランナー        | mise                                |
-| 言語                  | TypeScript                          |
-| テスト                | Vitest, Playwright                  |
-| リント / フォーマット | OxLint / OxFmt                      |
-| スタイリング          | Panda CSS, Ark UI, lucide-react     |
+| カテゴリ              | 技術                                 |
+| --------------------- | ------------------------------------ |
+| フレームワーク        | TanStack Start, React 19             |
+| ランタイム            | Cloudflare Workers                   |
+| データベース          | Cloudflare D1 (SQLite), Drizzle ORM  |
+| 認証                  | Auth.js (Google, D1 Adapter)         |
+| AI                    | Google Gemini API（REST を直接呼ぶ） |
+| パッケージマネージャ  | Bun                                  |
+| ビルド                | Vite, Turborepo                      |
+| タスクランナー        | mise                                 |
+| 言語                  | TypeScript                           |
+| テスト                | Vitest, Playwright                   |
+| リント / フォーマット | OxLint / OxFmt                       |
+| スタイリング          | Panda CSS, Ark UI, lucide-react      |
 
 ## 開発環境のセットアップ
 
@@ -84,6 +86,32 @@ bunx wrangler secret put USER_DISPLAY_NAMES --env production
 ```
 
 変更は再デプロイ不要で反映される。
+
+## AI 家計レビュー（Gemini API）の設定
+
+「ふりかえり」画面の AI レビューは Google Gemini API を使う。設計は [docs/DESIGN.md](docs/DESIGN.md) の8章。
+
+1. [Google AI Studio](https://aistudio.google.com/) で API キーを作る。**課金を有効にした Google Cloud プロジェクトのキーにする**
+   （無料枠では、送った内容が Google の製品改善に使われうる。有料枠では使われない）
+2. 本番に secret として登録する（リポジトリには書かない）
+
+```bash
+cd apps/web
+bunx wrangler secret put GEMINI_API_KEY --env production
+bunx wrangler secret put GEMINI_MODEL --env production   # 任意。省略時は gemini-3.8-flash
+```
+
+- キーが未設定の本番では、レビューの作成ボタンが押せない状態になる（ほかの機能には影響しない）
+- ローカルでは、キーが無ければ AI を呼ばない**サンプル**のレビューが作られる（e2e もこれを使う）。
+  実際の Gemini を試すときは `.env` に `GEMINI_API_KEY` を設定する。seed 以外の実データを送らないこと
+- 費用の目安: 1回の作成で入力 約5千トークン・出力 数千トークン（多くて2回呼ぶ）。`gemini-3.8-flash` で1回あたり数円程度。
+  作成は手動のみ・1日10回まで・記録が変わらなければ作り直せない
+- 利用量の確認:
+
+```bash
+bunx wrangler d1 execute miruka --env production --remote --command \
+  "SELECT substr(started_at,1,7) AS month, status, count(*) AS n, sum(input_tokens) AS input, sum(output_tokens) AS output FROM review_generations GROUP BY 1, 2"
+```
 
 ## コマンド一覧
 
@@ -143,11 +171,11 @@ bunx wrangler d1 execute miruka-restore --remote --file=backup-YYYYMMDD.sql
 
 ## テスト
 
-| 種類             | 対象                                                                                                               | コマンド             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| ユニット         | 集計（収支・整合性・月末残高・前月比）、日付（うるう年・年跨ぎ・JST）、入力ルール、楽観ロック、CSV、ホワイトリスト | `mise run test:unit` |
-| D1 統合          | 一意制約・CHECK 制約・一括保存のトランザクション・競合時に保存しないこと（Miniflare）                              | `mise run test:unit` |
-| E2E (Playwright) | 認証・認可（拒否・CSV の 403・CSRF）、一括入力、0円と未入力、メモ、印刷表示、CSV、スマートフォン幅                 | `mise run test:e2e`  |
+| 種類             | 対象                                                                                                                                                                                         | コマンド             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| ユニット         | 集計（収支・整合性・月末残高・前月比）、日付（うるう年・年跨ぎ・JST）、入力ルール、楽観ロック、CSV、ホワイトリスト、AI レビュー（事実の計算・数値の裏づけ・作成の可否・Gemini クライアント） | `mise run test:unit` |
+| D1 統合          | 一意制約・CHECK 制約・一括保存のトランザクション・競合時に保存しないこと・AI レビューの保存と二重作成の防止（Miniflare）                                                                     | `mise run test:unit` |
+| E2E (Playwright) | 認証・認可（拒否・CSV の 403・CSRF）、一括入力、0円と未入力、メモ、印刷表示、CSV、スマートフォン幅、AI レビュー（サンプルで作成・作り直し・印刷の切り替え）                                  | `mise run test:e2e`  |
 
 E2E の前に `./scripts/bin/setup-e2e-d1` で E2E 用のローカル D1 を作る。
 
@@ -177,7 +205,7 @@ packages/
 │   └── user/                     # user BC の契約 (public / server)
 ├── modules/                      # bounded context の内部実装
 │   ├── shared-kernel/            # 共通実装
-│   ├── household/                # 家計 BC (write/read × application/model, infra/d1)
+│   ├── household/                # 家計 BC (write/read × application/model, infra/d1, infra/gemini)
 │   └── user/                     # user BC (write × application/model, infra/d1)
 ├── platform/
 │   └── db/d1/                    # Cloudflare D1 (Drizzle スキーマ・マイグレーション)

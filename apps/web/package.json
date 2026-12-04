@@ -27,6 +27,7 @@
     "@lib/public-logger": "*",
     "@lib/server-di": "*",
     "@modules/household-infra-d1": "*",
+    "@modules/household-infra-gemini": "*",
     "@modules/household-read-application": "*",
     "@modules/household-read-model": "*",
     "@modules/household-write-application": "*",

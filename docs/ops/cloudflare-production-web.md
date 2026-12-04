@@ -62,6 +62,10 @@ Cloudflare Dashboard で D1 を新規作成する。
 - `ALLOWED_GOOGLE_EMAILS` — ログインを許可する Google アカウント（カンマ区切り）。**未設定・空なら全員拒否**
 - `USER_DISPLAY_NAMES` — 任意。`メール:表示名` のカンマ区切り（例: `a@example.com:たろう,b@example.com:はなこ`）
 
+- `GEMINI_API_KEY` — 任意。AI 家計レビュー用の Google Gemini API キー。未設定ならレビューの作成だけが使えない。
+  **課金を有効にしたプロジェクトのキー**を使う（無料枠は送信内容が製品改善に使われうる）
+- `GEMINI_MODEL` — 任意。省略時は `gemini-3.8-flash`
+
 実際のメールアドレスはリポジトリ（`wrangler.toml` を含む）に書かず、必ず secret で登録する。
 
 `AUTH_SECRET` は 32 文字以上を推奨。
@@ -81,6 +85,7 @@ bunx wrangler secret put AUTH_GOOGLE_ID --env production
 bunx wrangler secret put AUTH_GOOGLE_SECRET --env production
 bunx wrangler secret put ALLOWED_GOOGLE_EMAILS --env production
 bunx wrangler secret put USER_DISPLAY_NAMES --env production
+bunx wrangler secret put GEMINI_API_KEY --env production
 ```
 
 ホワイトリストはリクエストのたびに読み直すため、変更すると既存のセッションにも即座に反映される（再デプロイ不要）。
@@ -119,7 +124,7 @@ bunx wrangler d1 migrations apply miruka --env production --remote
 
 - Auth.js: `accounts`, `sessions`, `users`, `verification_tokens`
 - ユーザー: `users_app`
-- 家計: `expense_categories`, `daily_expenses`, `monthly_category_expenses`, `monthly_incomes`, `bank_accounts`, `account_balances`, `monthly_memos`
+- 家計: `expense_categories`, `daily_expenses`, `monthly_category_expenses`, `monthly_incomes`, `bank_accounts`, `account_balances`, `monthly_memos`, `monthly_reviews`, `review_generations`
 
 `0002_household_initial_data.sql` で初期カテゴリ15件と、共通口座2件（`サンプル銀行・代表口座` / `サンプル銀行・貯蓄用`）が登録される。口座名・カテゴリは画面の「設定」から変更できる。
 銀行口座番号やネットバンキングの認証情報は保存しない（口座は表示名と残高のみ）。
@@ -192,6 +197,16 @@ mise run dev -- --filter web
 - `wrangler.toml` の production `database_id` が正しいか
 - `binding = "DB"` がコードと一致しているか
 - migration を本番 DB に適用済みか
+
+### AI レビューが作れない
+
+確認点:
+
+- `GEMINI_API_KEY` が production に登録されているか（未設定だと画面に「まだ使えるように設定されていません」と出る）
+- `0003_monthly_reviews.sql` を本番 DB に適用済みか
+- Worker のログ（`bunx wrangler tail --env production`）に `Gemini API responded with HTTP <status>` が出ていないか。
+  400 / 403 はキーやモデル名の誤り、429 は利用枠の上限
+- 失敗の理由は `review_generations.error_code` にも残る
 
 ### 認証後に Unauthorized になる
 

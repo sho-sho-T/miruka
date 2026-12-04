@@ -8,6 +8,8 @@ export enum HouseholdQueryType {
   GetMonthlyTrend = "GetMonthlyTrend",
   GetAssetOverview = "GetAssetOverview",
   GetCategories = "GetCategories",
+  GetMonthlyReview = "GetMonthlyReview",
+  ListMonthlyReviews = "ListMonthlyReviews",
 }
 
 export const GetMonthDetailQuerySchema = querySchema(HouseholdQueryType.GetMonthDetail).extend({
@@ -30,8 +32,18 @@ export type GetAssetOverviewQuery = z.infer<typeof GetAssetOverviewQuerySchema>;
 export const GetCategoriesQuerySchema = querySchema(HouseholdQueryType.GetCategories);
 export type GetCategoriesQuery = z.infer<typeof GetCategoriesQuerySchema>;
 
+export const GetMonthlyReviewQuerySchema = querySchema(HouseholdQueryType.GetMonthlyReview).extend({
+  month: YearMonthSchema,
+});
+export type GetMonthlyReviewQuery = z.infer<typeof GetMonthlyReviewQuerySchema>;
+
+export const ListMonthlyReviewsQuerySchema = querySchema(HouseholdQueryType.ListMonthlyReviews);
+export type ListMonthlyReviewsQuery = z.infer<typeof ListMonthlyReviewsQuerySchema>;
+
 export type HouseholdQuery =
   | GetMonthDetailQuery
   | GetMonthlyTrendQuery
   | GetAssetOverviewQuery
-  | GetCategoriesQuery;
+  | GetCategoriesQuery
+  | GetMonthlyReviewQuery
+  | ListMonthlyReviewsQuery;

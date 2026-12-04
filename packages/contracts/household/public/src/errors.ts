@@ -1,4 +1,4 @@
-import { ApplicationError, DomainError } from "@contracts/shared-kernel/public";
+import { ApplicationError, DependencyError, DomainError } from "@contracts/shared-kernel/public";
 
 /** 入力ルール違反（未来日付・対象月外の日付・存在しないカテゴリなど） */
 export class HouseholdValidationError extends DomainError {
@@ -33,9 +33,30 @@ export class HouseholdUnauthorizedError extends ApplicationError {
   }
 }
 
+/** AI レビューを書く仕組み（API キー）が設定されていない */
+export class HouseholdReviewUnavailableError extends ApplicationError {
+  readonly tag = "HouseholdReviewUnavailable" as const;
+  constructor() {
+    super("AIレビューは、まだ使えるように設定されていません");
+  }
+}
+
+/** 作成回数の上限・作成中の重複など、いまは作れない */
+export class HouseholdReviewLimitError extends DomainError {
+  readonly tag = "HouseholdReviewLimit" as const;
+}
+
+/** AI サービスの呼び出しに失敗した、または使える内容が返ってこなかった */
+export class HouseholdReviewGenerationError extends DependencyError {
+  readonly tag = "HouseholdReviewGeneration" as const;
+}
+
 export type HouseholdError =
   | HouseholdValidationError
   | HouseholdConflictError
   | HouseholdNotFoundError
   | UnknownHouseholdOperationError
-  | HouseholdUnauthorizedError;
+  | HouseholdUnauthorizedError
+  | HouseholdReviewUnavailableError
+  | HouseholdReviewLimitError
+  | HouseholdReviewGenerationError;

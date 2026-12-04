@@ -12,6 +12,8 @@ export {
   monthlyCategoryExpensesTable,
   monthlyIncomesTable,
   monthlyMemosTable,
+  monthlyReviewsTable,
+  reviewGenerationsTable,
   usersTable,
 } from "./schema";
 export type { NewUserRow, UserRow } from "./schema";

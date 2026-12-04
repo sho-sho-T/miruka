@@ -1,6 +1,7 @@
 import {
   GetAssetOverviewQuerySchema,
   GetMonthDetailQuerySchema,
+  GetMonthlyReviewQuerySchema,
   GetMonthlyTrendQuerySchema,
   HouseholdCommandSchema,
   HouseholdQueryType,
@@ -43,6 +44,26 @@ export const getAssetOverview = createServerFn({ method: "GET" })
         .execute({ queryType: HouseholdQueryType.GetAssetOverview, ...data }, ctx),
     ),
   );
+
+const MonthlyReviewInput = GetMonthlyReviewQuerySchema.omit({ queryType: true });
+
+export const getMonthlyReview = createServerFn({ method: "GET" })
+  .inputValidator(parseInput(MonthlyReviewInput))
+  .handler(
+    queryHandler(({ data, ctx, container }) =>
+      container
+        .resolve(Tokens.householdQueryBus)
+        .execute({ queryType: HouseholdQueryType.GetMonthlyReview, ...data }, ctx),
+    ),
+  );
+
+export const listMonthlyReviews = createServerFn({ method: "GET" }).handler(
+  queryHandler(({ ctx, container }) =>
+    container
+      .resolve(Tokens.householdQueryBus)
+      .execute({ queryType: HouseholdQueryType.ListMonthlyReviews }, ctx),
+  ),
+);
 
 export const getCategories = createServerFn({ method: "GET" }).handler(
   queryHandler(({ ctx, container }) =>

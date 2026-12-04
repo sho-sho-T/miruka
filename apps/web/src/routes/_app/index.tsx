@@ -14,12 +14,18 @@ import {
   TodayEntry,
   Welcome,
 } from "~/public/components/features/home";
+import { ReviewTeaser } from "~/public/components/features/monthly-review";
 import { IncomeExpenseChart } from "~/public/components/features/trend-charts";
 import { Card, PageHeader, RangeToggle } from "~/public/components/ui/household";
 import { formatDateShort } from "~/public/lib/format";
 import { greeting, spendingPace } from "~/public/lib/insights";
 import { resolveMonth, validateMonthSearch, validateRangeSearch } from "~/public/lib/month";
-import { assetOverviewQuery, monthDetailQuery, monthlyTrendQuery } from "~/public/lib/queries";
+import {
+  assetOverviewQuery,
+  monthDetailQuery,
+  monthlyReviewsQuery,
+  monthlyTrendQuery,
+} from "~/public/lib/queries";
 import { css } from "~/styled-system/css";
 
 export const Route = createFileRoute("/_app/")({
@@ -35,6 +41,7 @@ export const Route = createFileRoute("/_app/")({
       context.queryClient.ensureQueryData(monthDetailQuery(addMonths(deps.month, -1))),
       context.queryClient.ensureQueryData(monthlyTrendQuery(deps.month, deps.range)),
       context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, deps.range)),
+      context.queryClient.ensureQueryData(monthlyReviewsQuery()),
     ]),
   head: () => ({ meta: [{ title: "ホーム | miruka" }] }),
   component: HomePage,
@@ -67,6 +74,7 @@ function HomePage() {
   const { data: previousDetail } = useSuspenseQuery(monthDetailQuery(addMonths(month, -1)));
   const { data: trend } = useSuspenseQuery(monthlyTrendQuery(month, range));
   const { data: assets } = useSuspenseQuery(assetOverviewQuery(month, range));
+  const { data: reviews } = useSuspenseQuery(monthlyReviewsQuery());
   const isCurrentMonth = month === detail.today.slice(0, 7);
   const monthEnd = assets.monthEnds.at(-1);
   const dailyByDate = new Map(detail.dailyExpenses.map((d) => [d.date, d.amount]));
@@ -117,13 +125,21 @@ function HomePage() {
           <div className={css({ order: { base: 1, lg: "initial" } })}>
             <AssetHero assets={assets} linkToAssets />
           </div>
-          <div className={css({ order: { base: 3, lg: "initial" } })}>
+          <div
+            className={css({
+              order: { base: 3, lg: "initial" },
+              display: "flex",
+              flexDirection: "column",
+              gap: "4",
+            })}
+          >
             <MonthGlance
               detail={detail}
               monthEnd={monthEnd}
               pace={pace}
               isCurrentMonth={isCurrentMonth}
             />
+            <ReviewTeaser month={month} reviews={reviews} isFinal={detail.summary.isFinal} />
           </div>
           {hasCategory && (
             <Card

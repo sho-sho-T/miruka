@@ -6,4 +6,16 @@ export {
 } from "./month-summary";
 export type { MonthFacts } from "./month-summary";
 export { computeLatestBalances, computeMonthEndBalances } from "./balances";
-export type { HouseholdReadRepository, MonthlyDailyTotal } from "./repository";
+export {
+  REVIEW_HISTORY_MONTHS,
+  buildReviewFacts,
+  canGenerateReview,
+  classifyCategory,
+  detectStreak,
+  hashReviewMaterial,
+  median,
+  reviewMissingNotes,
+  reviewWindow,
+} from "./review-facts";
+export type { ReviewMaterial } from "./review-facts";
+export type { HouseholdReadRepository, MonthlyDailyTotal, StoredReview } from "./repository";

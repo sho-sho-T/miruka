@@ -7,7 +7,9 @@ import {
   getAssetOverview,
   getCategories,
   getMonthDetail,
+  getMonthlyReview,
   getMonthlyTrend,
+  listMonthlyReviews,
 } from "~/server/features/household/household.functions";
 
 export const householdKeys = {
@@ -18,6 +20,8 @@ export const householdKeys = {
   assets: (endMonth: string, months: TrendMonths) =>
     ["household", "assets", endMonth, months] as const,
   categories: () => ["household", "categories"] as const,
+  review: (month: string) => ["household", "review", month] as const,
+  reviews: () => ["household", "reviews"] as const,
 };
 
 export const monthDetailQuery = (month: string) =>
@@ -42,6 +46,18 @@ export const categoriesQuery = () =>
   queryOptions({
     queryKey: householdKeys.categories(),
     queryFn: () => getCategories(),
+  });
+
+export const monthlyReviewQuery = (month: string) =>
+  queryOptions({
+    queryKey: householdKeys.review(month),
+    queryFn: () => getMonthlyReview({ data: { month } }),
+  });
+
+export const monthlyReviewsQuery = () =>
+  queryOptions({
+    queryKey: householdKeys.reviews(),
+    queryFn: () => listMonthlyReviews(),
   });
 
 export function errorMessage(error: unknown): string {
