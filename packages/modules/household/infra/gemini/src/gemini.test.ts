@@ -179,11 +179,11 @@ describe("GeminiReviewWriter", () => {
     expect(result).toEqual({
       ok: true,
       content: valid,
-      usage: { model: "gemini-3.8-flash", inputTokens: 1200, outputTokens: 800 },
+      usage: { model: "gemini-4-carbon", inputTokens: 1200, outputTokens: 800 },
     });
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:generateContent",
     );
     expect(url).not.toContain("secret-key");
     expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("secret-key");

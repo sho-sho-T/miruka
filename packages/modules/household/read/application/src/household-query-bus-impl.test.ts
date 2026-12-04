@@ -152,14 +152,14 @@ describe("HouseholdQueryBusImpl", () => {
         },
         facts: {} as never,
         inputHash: "old-hash",
-        model: "gemini-3.8-flash",
+        model: "gemini-4-carbon",
         generatedAt: "2026-12-01T00:00:00.000Z",
         generatedByName: "たろう",
       };
       const stale = await reviewOf({ ...withExpenses, findReview: async () => stored });
       expect(stale.isStale).toBe(true);
       expect(stale.review).toMatchObject({
-        model: "gemini-3.8-flash",
+        model: "gemini-4-carbon",
         generatedByName: "たろう",
       });
       expect(stale.review).not.toHaveProperty("inputHash");

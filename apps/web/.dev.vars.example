@@ -13,4 +13,4 @@ USER_DISPLAY_NAMES=husband@example.com:たろう,wife@example.com:はなこ
 
 # AI 家計レビュー用（Google Gemini API）。未設定のローカルでは、AI を呼ばないサンプルのレビューが作られる
 # GEMINI_API_KEY=your-gemini-api-key
-# GEMINI_MODEL=gemini-3.8-flash
+# GEMINI_MODEL=gemini-4-carbon

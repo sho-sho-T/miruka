@@ -64,7 +64,7 @@ Cloudflare Dashboard で D1 を新規作成する。
 
 - `GEMINI_API_KEY` — 任意。AI 家計レビュー用の Google Gemini API キー。未設定ならレビューの作成だけが使えない。
   **課金を有効にしたプロジェクトのキー**を使う（無料枠は送信内容が製品改善に使われうる）
-- `GEMINI_MODEL` — 任意。省略時は `gemini-3.8-flash`
+- `GEMINI_MODEL` — 任意。省略時は `gemini-4-carbon`
 
 実際のメールアドレスはリポジトリ（`wrangler.toml` を含む）に書かず、必ず secret で登録する。
 

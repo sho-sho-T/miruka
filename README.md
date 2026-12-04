@@ -98,13 +98,13 @@ bunx wrangler secret put USER_DISPLAY_NAMES --env production
 ```bash
 cd apps/web
 bunx wrangler secret put GEMINI_API_KEY --env production
-bunx wrangler secret put GEMINI_MODEL --env production   # 任意。省略時は gemini-3.8-flash
+bunx wrangler secret put GEMINI_MODEL --env production   # 任意。省略時は gemini-4-carbon
 ```
 
 - キーが未設定の本番では、レビューの作成ボタンが押せない状態になる（ほかの機能には影響しない）
 - ローカルでは、キーが無ければ AI を呼ばない**サンプル**のレビューが作られる（e2e もこれを使う）。
   実際の Gemini を試すときは `.env` に `GEMINI_API_KEY` を設定する。seed 以外の実データを送らないこと
-- 費用の目安: 1回の作成で入力 約5千トークン・出力 数千トークン（多くて2回呼ぶ）。`gemini-3.8-flash` で1回あたり数円程度。
+- 費用の目安: 1回の作成で入力 約5千トークン・出力 数千トークン（多くて2回呼ぶ）。金額はモデルの料金表で確認すること（既定は `gemini-4-carbon`）。
   作成は手動のみ・1日10回まで・記録が変わらなければ作り直せない
 - 利用量の確認:
 
