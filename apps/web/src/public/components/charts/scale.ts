@@ -59,3 +59,18 @@ export function labelStep(count: number, plotWidth: number, minSpacing = 34): nu
   if (count === 0) return 1;
   return Math.max(1, Math.ceil((count * minSpacing) / Math.max(plotWidth, 1)));
 }
+
+/**
+ * 横軸に表示するラベルの位置。step おきに並べ、最新（最後）のラベルは必ず表示する。
+ * 最後のラベルが直前のラベルと step より近いときは、直前のほうを省いて重なりを防ぐ
+ */
+export function axisLabelIndices(count: number, step: number): Set<number> {
+  const indices: number[] = [];
+  for (let i = 0; i < count; i += step) indices.push(i);
+  const last = count - 1;
+  if (last >= 0 && indices.at(-1) !== last) {
+    if (indices.length > 1 && last - indices.at(-1)! < step) indices.pop();
+    indices.push(last);
+  }
+  return new Set(indices);
+}

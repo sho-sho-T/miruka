@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { barPath, labelStep, linearScale, niceTicks } from "./scale";
+import { axisLabelIndices, barPath, labelStep, linearScale, niceTicks } from "./scale";
 
 describe("niceTicks", () => {
   test("0 から最大値を覆うきりのよい目盛り", () => {
@@ -39,4 +39,22 @@ test("barPath は高さ 0 なら何も描かない", () => {
 test("labelStep", () => {
   expect(labelStep(31, 300)).toBe(4);
   expect(labelStep(6, 600)).toBe(1);
+});
+
+describe("axisLabelIndices", () => {
+  test("step おきに並べ、最後がちょうど step の倍数ならそのまま", () => {
+    expect([...axisLabelIndices(7, 2)]).toEqual([0, 2, 4, 6]);
+  });
+  test("最後が直前のラベルに近いときは直前を省く", () => {
+    expect([...axisLabelIndices(12, 2)]).toEqual([0, 2, 4, 6, 8, 11]);
+    expect([...axisLabelIndices(13, 3)]).toEqual([0, 3, 6, 9, 12]);
+    expect([...axisLabelIndices(14, 3)]).toEqual([0, 3, 6, 9, 13]);
+  });
+  test("step が 1 なら全部表示", () => {
+    expect([...axisLabelIndices(3, 1)]).toEqual([0, 1, 2]);
+  });
+  test("1 つだけ・空", () => {
+    expect([...axisLabelIndices(1, 1)]).toEqual([0]);
+    expect([...axisLabelIndices(0, 1)]).toEqual([]);
+  });
 });

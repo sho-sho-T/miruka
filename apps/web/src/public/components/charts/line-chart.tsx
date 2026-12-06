@@ -5,7 +5,7 @@ import { formatCompactYen, formatYen } from "~/public/lib/format";
 import { css } from "~/styled-system/css";
 
 import { Tooltip, axisTextClass, valueTextClass } from "./chart-frame";
-import { labelStep, linearScale, niceTicks } from "./scale";
+import { axisLabelIndices, labelStep, linearScale, niceTicks } from "./scale";
 
 export interface LineSeries {
   readonly key: string;
@@ -56,7 +56,7 @@ export function LineChart({
   const count = labels.length;
   const x = (i: number) =>
     count <= 1 ? MARGIN.left + plotW / 2 : MARGIN.left + (plotW * i) / (count - 1);
-  const step = labelStep(count, plotW, 40);
+  const shownLabels = axisLabelIndices(count, labelStep(count, plotW, 40));
 
   return (
     <div ref={ref} className={css({ position: "relative", w: "100%" })}>
@@ -93,7 +93,7 @@ export function LineChart({
           </g>
         ))}
         {labels.map((label, i) =>
-          i % step === 0 || i === count - 1 ? (
+          shownLabels.has(i) ? (
             <text key={label} x={x(i)} y={height - 6} textAnchor="middle" className={axisTextClass}>
               {label}
             </text>
