@@ -5,60 +5,38 @@ import {
   type AssetOverviewDto,
 } from "@contracts/household-public";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 
-import {
-  AccountBalanceChart,
-  AssetHero,
-  AssetTotalChart,
-  BalanceForm,
-  BalanceHistory,
-  MonthEndTable,
-} from "~/public/components/features/assets";
-import { Card, PageHeader, RangeToggle } from "~/public/components/ui/household";
-import { resolveMonth, validateMonthSearch, validateRangeSearch } from "~/public/lib/month";
+import { AssetHero, BalanceForm, BalanceHistory } from "~/public/components/features/assets";
+import { TrendsLink } from "~/public/components/features/trends";
+import { PageHeader } from "~/public/components/ui/household";
+import { resolveMonth, validateMonthSearch } from "~/public/lib/month";
 import { assetOverviewQuery } from "~/public/lib/queries";
 import { css } from "~/styled-system/css";
 
+/** 月末残高の推移は推移ページで見るので、ここでは最小限（1か月分）だけ読む */
+const ASSET_MONTHS = 1;
+
 export const Route = createFileRoute("/_app/assets")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    ...validateMonthSearch(search),
-    ...validateRangeSearch(search),
-  }),
-  loaderDeps: ({ search }) => ({ month: resolveMonth(search), range: search.range ?? 12 }),
+  validateSearch: validateMonthSearch,
+  loaderDeps: ({ search }) => ({ month: resolveMonth(search) }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, deps.range)),
+    context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, ASSET_MONTHS)),
   head: () => ({ meta: [{ title: "資産 | miruka" }] }),
   component: AssetsPage,
 });
 
 function AssetsPage() {
-  const search = Route.useSearch();
-  const month = resolveMonth(search);
-  const range = search.range ?? 12;
-  const navigate = useNavigate({ from: Route.fullPath });
-  const { data: assets } = useSuspenseQuery(assetOverviewQuery(month, range));
+  const month = resolveMonth(Route.useSearch());
+  const { data: assets } = useSuspenseQuery(assetOverviewQuery(month, ASSET_MONTHS));
   // 今月なら今日、過去の月ならその月の末日を記録日の初期値にする
   const defaultDate = month === currentYearMonth() ? assets.today : lastDayOfMonth(month);
 
   return (
     <>
       <PageHeader title="資産" month={month} description="ふたりの共通口座の残高と、その増え方" />
-      <AssetsContent
-        key={month}
-        assets={assets}
-        month={month}
-        defaultDate={defaultDate}
-        rangeToggle={
-          <RangeToggle
-            value={range}
-            onChange={(next) =>
-              navigate({ search: (prev) => ({ ...prev, range: next === 12 ? undefined : next }) })
-            }
-          />
-        }
-      />
+      <AssetsContent key={month} assets={assets} month={month} defaultDate={defaultDate} />
     </>
   );
 }
@@ -75,16 +53,12 @@ function AssetsContent({
   assets,
   month,
   defaultDate,
-  rangeToggle,
 }: {
   assets: AssetOverviewDto;
   month: string;
   defaultDate: string;
-  rangeToggle: ReactNode;
 }) {
   const [date, setDate] = useState(defaultDate);
-  const [main, savings] = assets.accounts;
-  const hasMonthEnds = assets.monthEnds.some((m) => m.balances.some((b) => b.amount !== null));
   // 今月を見ているときは「きょう」と「先月末」、過去の月はその月の末日をワンタップで選べるようにする
   const shortcutDates =
     month === currentYearMonth()
@@ -104,34 +78,17 @@ function AssetsContent({
         <div className={css({ order: { base: 1, lg: "initial" } })}>
           <AssetHero assets={assets} />
         </div>
-        {hasMonthEnds && (
-          <Card className={css({ order: { base: 3, lg: "initial" } })}>
-            <AssetTotalChart assets={assets} action={rangeToggle} />
-          </Card>
-        )}
-        {hasMonthEnds && (
-          <div
-            className={css({
-              order: { base: 4, lg: "initial" },
-              display: "grid",
-              gridTemplateColumns: { base: "minmax(0, 1fr)", md: "1fr 1fr" },
-              gap: "4",
-            })}
-          >
-            {main && (
-              <Card>
-                <AccountBalanceChart assets={assets} account={main} color="var(--series-1)" />
-              </Card>
-            )}
-            {savings && (
-              <Card>
-                <AccountBalanceChart assets={assets} account={savings} color="var(--series-3)" />
-              </Card>
-            )}
-          </div>
-        )}
-        <div className={css({ order: { base: 5, lg: "initial" } })}>
-          <MonthEndTable assets={assets} />
+        <div className={css({ order: { base: 3, lg: "initial" } })}>
+          <TrendsLink section="assets">資産の推移と月末残高を見る</TrendsLink>
+        </div>
+        <div className={css({ order: { base: 4, lg: "initial" } })}>
+          <BalanceHistory
+            assets={assets}
+            onEdit={(next) => {
+              setDate(next);
+              document.getElementById("record")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          />
         </div>
       </div>
       <div className={column}>
@@ -146,15 +103,6 @@ function AssetsContent({
             shortcutDates={shortcutDates}
             date={date}
             onDateChange={setDate}
-          />
-        </div>
-        <div className={css({ order: { base: 6, lg: "initial" } })}>
-          <BalanceHistory
-            assets={assets}
-            onEdit={(next) => {
-              setDate(next);
-              document.getElementById("record")?.scrollIntoView({ behavior: "smooth" });
-            }}
           />
         </div>
       </div>

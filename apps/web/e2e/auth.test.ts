@@ -31,6 +31,12 @@ test.describe("ホワイトリストに無い利用者", () => {
     expect(response.status()).toBe(403);
     expect(await response.text()).not.toContain("日付");
   });
+
+  test("AI 向けの記録の書き出しも 403 になる", async ({ page }) => {
+    const response = await page.request.get("/api/export/records?from=2024-01&to=2024-02");
+    expect(response.status()).toBe(403);
+    expect(await response.text()).not.toContain("共通家計の記録");
+  });
 });
 
 test("未登録のメールアドレスも CSV は 403", async ({ request, baseURL }) => {

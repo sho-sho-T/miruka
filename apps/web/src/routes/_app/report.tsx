@@ -12,6 +12,7 @@ import {
   ReviewSheet,
 } from "~/public/components/features/monthly-review";
 import { ReportSheet } from "~/public/components/features/report-sheet";
+import { TrendsLink } from "~/public/components/features/trends";
 import { Card, Notice, PageHeader } from "~/public/components/ui/household";
 import { primaryButton, secondaryButton, Segmented } from "~/public/components/ui/primitives";
 import { useElementWidth } from "~/public/hooks/use-element-width";
@@ -218,6 +219,18 @@ function ReportPage() {
                 月別カテゴリ支出 CSV
               </a>
             </div>
+            <p
+              className={css({
+                fontSize: "xs",
+                color: "text.tertiary",
+                mt: "4",
+                lineHeight: "1.7",
+              })}
+            >
+              何か月かの記録をまとめて AI（ChatGPT・Claude
+              など）に渡し、アドバイスをもらうこともできます。
+            </p>
+            <TrendsLink section="export">期間をまとめて AI に相談する</TrendsLink>
           </Card>
         </div>
         <div

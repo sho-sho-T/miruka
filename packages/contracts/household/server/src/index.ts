@@ -1,6 +1,7 @@
 import type {
   AssetOverviewDto,
   CategoryDto,
+  FirstRecordedMonthDto,
   HouseholdCommand,
   HouseholdError,
   HouseholdQuery,
@@ -9,6 +10,7 @@ import type {
   MonthlyReviewIndexItemDto,
   MonthlyReviewStateDto,
   MonthlyTrendDto,
+  RecordExportDto,
 } from "@contracts/household-public";
 import type { CommandBus, Context } from "@contracts/shared-kernel/server";
 import type { ResultAsync } from "neverthrow";
@@ -24,6 +26,8 @@ export interface HouseholdQueryResultMap {
   [HouseholdQueryType.GetCategories]: readonly CategoryDto[];
   [HouseholdQueryType.GetMonthlyReview]: MonthlyReviewStateDto;
   [HouseholdQueryType.ListMonthlyReviews]: readonly MonthlyReviewIndexItemDto[];
+  [HouseholdQueryType.GetFirstRecordedMonth]: FirstRecordedMonthDto;
+  [HouseholdQueryType.GetRecordExport]: RecordExportDto;
 }
 
 /** クエリの種類ごとに戻り値の型が決まるバス */

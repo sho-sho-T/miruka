@@ -1,4 +1,4 @@
-import type { HouseholdCommand, TrendMonths } from "@contracts/household-public";
+import type { HouseholdCommand } from "@contracts/household-public";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useToast } from "~/public/components/ui/toast";
@@ -6,6 +6,7 @@ import {
   executeHouseholdCommand,
   getAssetOverview,
   getCategories,
+  getFirstRecordedMonth,
   getMonthDetail,
   getMonthlyReview,
   getMonthlyTrend,
@@ -15,13 +16,12 @@ import {
 export const householdKeys = {
   all: ["household"] as const,
   month: (month: string) => ["household", "month", month] as const,
-  trend: (endMonth: string, months: TrendMonths) =>
-    ["household", "trend", endMonth, months] as const,
-  assets: (endMonth: string, months: TrendMonths) =>
-    ["household", "assets", endMonth, months] as const,
+  trend: (endMonth: string, months: number) => ["household", "trend", endMonth, months] as const,
+  assets: (endMonth: string, months: number) => ["household", "assets", endMonth, months] as const,
   categories: () => ["household", "categories"] as const,
   review: (month: string) => ["household", "review", month] as const,
   reviews: () => ["household", "reviews"] as const,
+  firstRecordedMonth: () => ["household", "first-recorded-month"] as const,
 };
 
 export const monthDetailQuery = (month: string) =>
@@ -30,16 +30,22 @@ export const monthDetailQuery = (month: string) =>
     queryFn: () => getMonthDetail({ data: { month } }),
   });
 
-export const monthlyTrendQuery = (endMonth: string, months: TrendMonths) =>
+export const monthlyTrendQuery = (endMonth: string, months: number) =>
   queryOptions({
     queryKey: householdKeys.trend(endMonth, months),
     queryFn: () => getMonthlyTrend({ data: { endMonth, months } }),
   });
 
-export const assetOverviewQuery = (endMonth: string, months: TrendMonths) =>
+export const assetOverviewQuery = (endMonth: string, months: number) =>
   queryOptions({
     queryKey: householdKeys.assets(endMonth, months),
     queryFn: () => getAssetOverview({ data: { endMonth, months } }),
+  });
+
+export const firstRecordedMonthQuery = () =>
+  queryOptions({
+    queryKey: householdKeys.firstRecordedMonth(),
+    queryFn: () => getFirstRecordedMonth(),
   });
 
 export const categoriesQuery = () =>

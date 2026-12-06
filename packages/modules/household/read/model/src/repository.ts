@@ -51,4 +51,6 @@ export interface HouseholdReadRepository {
   countReviewGenerationsSince(since: string): Promise<number>;
   /** すべての残高記録（新しい順） */
   listBalances(): Promise<BalanceRecordDto[]>;
+  /** いちばん古い記録（日別支出・カテゴリ別支出・収入・残高・メモ）の月。記録が無ければ null */
+  findFirstRecordedMonth(): Promise<string | null>;
 }

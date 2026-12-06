@@ -1,6 +1,6 @@
 import { addMonths, datesOfMonth, formatYearMonthJa } from "@contracts/household-public";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
 import { AssetHero, AssetTotalChart } from "~/public/components/features/assets";
@@ -16,10 +16,11 @@ import {
 } from "~/public/components/features/home";
 import { ReviewTeaser } from "~/public/components/features/monthly-review";
 import { IncomeExpenseChart } from "~/public/components/features/trend-charts";
-import { Card, PageHeader, RangeToggle } from "~/public/components/ui/household";
+import { TrendsLink } from "~/public/components/features/trends";
+import { Card, PageHeader } from "~/public/components/ui/household";
 import { formatDateShort } from "~/public/lib/format";
 import { greeting, spendingPace } from "~/public/lib/insights";
-import { resolveMonth, validateMonthSearch, validateRangeSearch } from "~/public/lib/month";
+import { resolveMonth, validateMonthSearch } from "~/public/lib/month";
 import {
   assetOverviewQuery,
   monthDetailQuery,
@@ -28,19 +29,19 @@ import {
 } from "~/public/lib/queries";
 import { css } from "~/styled-system/css";
 
+/** ホームの推移は直近12か月で固定する（期間を変えて見るのは推移ページ） */
+const HOME_TREND_MONTHS = 12;
+
 export const Route = createFileRoute("/_app/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    ...validateMonthSearch(search),
-    ...validateRangeSearch(search),
-  }),
-  loaderDeps: ({ search }) => ({ month: resolveMonth(search), range: search.range ?? 12 }),
+  validateSearch: validateMonthSearch,
+  loaderDeps: ({ search }) => ({ month: resolveMonth(search) }),
   loader: ({ context, deps }) =>
     Promise.all([
       context.queryClient.ensureQueryData(monthDetailQuery(deps.month)),
       // 支出のペースを前月の同じ日までと比べるために、前月の明細も読む
       context.queryClient.ensureQueryData(monthDetailQuery(addMonths(deps.month, -1))),
-      context.queryClient.ensureQueryData(monthlyTrendQuery(deps.month, deps.range)),
-      context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, deps.range)),
+      context.queryClient.ensureQueryData(monthlyTrendQuery(deps.month, HOME_TREND_MONTHS)),
+      context.queryClient.ensureQueryData(assetOverviewQuery(deps.month, HOME_TREND_MONTHS)),
       context.queryClient.ensureQueryData(monthlyReviewsQuery()),
     ]),
   head: () => ({ meta: [{ title: "ホーム | miruka" }] }),
@@ -68,12 +69,10 @@ function HomePage() {
   const search = Route.useSearch();
   const { viewer } = Route.useRouteContext();
   const month = resolveMonth(search);
-  const range = search.range ?? 12;
-  const navigate = useNavigate({ from: Route.fullPath });
   const { data: detail } = useSuspenseQuery(monthDetailQuery(month));
   const { data: previousDetail } = useSuspenseQuery(monthDetailQuery(addMonths(month, -1)));
-  const { data: trend } = useSuspenseQuery(monthlyTrendQuery(month, range));
-  const { data: assets } = useSuspenseQuery(assetOverviewQuery(month, range));
+  const { data: trend } = useSuspenseQuery(monthlyTrendQuery(month, HOME_TREND_MONTHS));
+  const { data: assets } = useSuspenseQuery(assetOverviewQuery(month, HOME_TREND_MONTHS));
   const { data: reviews } = useSuspenseQuery(monthlyReviewsQuery());
   const isCurrentMonth = month === detail.today.slice(0, 7);
   const monthEnd = assets.monthEnds.at(-1);
@@ -88,14 +87,7 @@ function HomePage() {
   const hasCategory = detail.breakdown.some((b) => b.amount !== null);
   const isBrandNew = !hasTrend && assets.history.length === 0;
 
-  const rangeToggle = (
-    <RangeToggle
-      value={range}
-      onChange={(next) =>
-        navigate({ search: (p) => ({ ...p, range: next === 12 ? undefined : next }) })
-      }
-    />
-  );
+  const trendsLink = <TrendsLink section="income">推移を見る</TrendsLink>;
 
   return (
     <>
@@ -161,12 +153,15 @@ function HomePage() {
           )}
           {hasTrend && (
             <Card className={css({ order: { base: 8, lg: "initial" } })}>
-              <IncomeExpenseChart months={trend.months} action={rangeToggle} />
+              <IncomeExpenseChart months={trend.months} action={trendsLink} />
             </Card>
           )}
           {hasAssetTrend && (
             <Card className={css({ order: { base: 9, lg: "initial" } })}>
-              <AssetTotalChart assets={assets} action={hasTrend ? undefined : rangeToggle} />
+              <AssetTotalChart
+                assets={assets}
+                action={<TrendsLink section="assets">推移を見る</TrendsLink>}
+              />
             </Card>
           )}
         </div>

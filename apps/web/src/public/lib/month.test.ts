@@ -1,7 +1,7 @@
 import { currentYearMonth } from "@contracts/household-public";
 import { describe, expect, it } from "vitest";
 
-import { resolveMonth, validateMonthSearch, validateRangeSearch } from "./month";
+import { resolveMonth, validateMonthSearch } from "./month";
 
 describe("validateMonthSearch", () => {
   it("過去と今月はそのまま使う", () => {
@@ -18,13 +18,5 @@ describe("validateMonthSearch", () => {
       expect(Object.hasOwn(result, "month")).toBe(true);
       expect(resolveMonth(result)).toBe(currentYearMonth());
     }
-  });
-});
-
-describe("validateRangeSearch", () => {
-  it("3/6/12/24 のみ受け付ける", () => {
-    expect(validateRangeSearch({ range: "6" })).toEqual({ range: 6 });
-    expect(validateRangeSearch({ range: 5 })).toEqual({ range: undefined });
-    expect(Object.hasOwn(validateRangeSearch({}), "range")).toBe(true);
   });
 });

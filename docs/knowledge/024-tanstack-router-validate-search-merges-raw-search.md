@@ -4,7 +4,7 @@ tags: [tanstack-router, search-params, validation]
 title: TanStack Router の validateSearch は「元の search に重ねる」ので、無効な値はキーごと undefined で返す
 created_at: 2026-12-03T00:00:00+09:00
 updated_at: 2026-12-03T00:00:00+09:00
-related_to: [19]
+related_to: [19, 31]
 ---
 
 # validateSearch の戻り値は元の search にマージされる

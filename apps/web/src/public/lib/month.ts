@@ -1,9 +1,4 @@
-import {
-  currentYearMonth,
-  isValidYearMonth,
-  TrendMonthsSchema,
-  type TrendMonths,
-} from "@contracts/household-public";
+import { currentYearMonth, isValidYearMonth } from "@contracts/household-public";
 
 export interface MonthSearch {
   month?: string;
@@ -21,15 +16,4 @@ export function validateMonthSearch(search: Record<string, unknown>): MonthSearc
 
 export function resolveMonth(search: MonthSearch): string {
   return search.month ?? currentYearMonth();
-}
-
-export interface RangeSearch {
-  range?: TrendMonths;
-}
-
-export const RANGE_OPTIONS: readonly TrendMonths[] = [3, 6, 12, 24];
-
-export function validateRangeSearch(search: Record<string, unknown>): RangeSearch {
-  const parsed = TrendMonthsSchema.safeParse(Number(search.range));
-  return { range: parsed.success ? parsed.data : undefined };
 }

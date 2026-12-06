@@ -329,3 +329,85 @@ export interface MonthlyReviewIndexItemDto {
   readonly headline: string;
   readonly generatedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// 推移・記録の書き出し
+// ---------------------------------------------------------------------------
+
+/** 期間のまとめ。月平均は「終わった月」だけで計算する（途中の月で平均が下がらないように） */
+export interface PeriodSummaryDto {
+  readonly fromMonth: string;
+  readonly toMonth: string;
+  readonly monthCount: number;
+  /** 収入の合計。1か月も記録が無ければ null */
+  readonly incomeTotal: number | null;
+  /** 収入を記録した月数 */
+  readonly incomeMonths: number;
+  /** 支出（日別支出）の合計。1日も記録が無ければ null */
+  readonly expenseTotal: number | null;
+  /** 支出を1日以上記録した月数 */
+  readonly expenseMonths: number;
+  /** 収支の合計。収入・支出の両方がある月だけを足す */
+  readonly balanceTotal: number | null;
+  /** 収支を出せた月数 */
+  readonly balanceMonths: number;
+  /** 終わった月の収入の平均 */
+  readonly averageIncome: number | null;
+  /** 終わった月の支出の平均 */
+  readonly averageExpense: number | null;
+  /** 期間の資産の増減。期間の初め（前月末）と終わりの、合計がそろっている月末で比べる */
+  readonly assets: {
+    readonly startMonth: string;
+    readonly startTotal: number;
+    readonly endMonth: string;
+    readonly endTotal: number;
+    readonly change: number;
+  } | null;
+}
+
+export interface FirstRecordedMonthDto {
+  /** いちばん古い記録（支出・収入・残高・メモ）の月。記録が無ければ null */
+  readonly month: string | null;
+}
+
+export interface RecordExportCategoryDto {
+  readonly name: string;
+  readonly isActive: boolean;
+  /** 期間の合計。1か月も記録が無ければ null */
+  readonly total: number | null;
+  /** 記録した月の平均 */
+  readonly average: number | null;
+  /** 期間のカテゴリ合計に対する割合（0〜1） */
+  readonly share: number | null;
+  readonly enteredMonths: number;
+}
+
+export interface RecordExportMonthDto {
+  readonly summary: MonthSummaryDto;
+  /** 今日までの全日。未入力は null */
+  readonly days: readonly { readonly date: string; readonly amount: number | null }[];
+  /** RecordExportDto.categories と同じ並び。未入力は null */
+  readonly categoryAmounts: readonly (number | null)[];
+  readonly monthEnd: {
+    /** 口座の種類ごとの月末残高（月末日の記録が無ければ null） */
+    readonly balances: readonly { readonly kind: AccountKind; readonly amount: number | null }[];
+    readonly total: number | null;
+    readonly change: number | null;
+  };
+  readonly memo: string | null;
+}
+
+/**
+ * AI に渡すための、期間の記録。記録した人の名前と口座の名前は含めない（口座は種類だけ）。
+ */
+export interface RecordExportDto {
+  readonly fromMonth: string;
+  readonly toMonth: string;
+  readonly today: string;
+  readonly summary: PeriodSummaryDto;
+  readonly accountKinds: readonly AccountKind[];
+  /** 表示対象のカテゴリ（有効なもの + 期間内に金額があるもの）を表示順に */
+  readonly categories: readonly RecordExportCategoryDto[];
+  /** 古い順 */
+  readonly months: readonly RecordExportMonthDto[];
+}

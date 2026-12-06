@@ -27,7 +27,7 @@ import {
   usersTable,
   type AppDatabase,
 } from "@platform/db-d1";
-import { and, asc, between, count, desc, eq, gte, sql, sum } from "drizzle-orm";
+import { and, asc, between, count, desc, eq, gte, min, sql, sum } from "drizzle-orm";
 
 export class D1HouseholdReadRepository implements HouseholdReadRepository {
   constructor(private readonly db: AppDatabase) {}
@@ -220,5 +220,23 @@ export class D1HouseholdReadRepository implements HouseholdReadRepository {
       .leftJoin(usersTable, eq(usersTable.id, t.updatedBy))
       .innerJoin(accountsTable, and(eq(accountsTable.id, t.accountId)))
       .orderBy(desc(t.recordedOn), asc(accountsTable.sortOrder));
+  }
+
+  async findFirstRecordedMonth(): Promise<string | null> {
+    const db = this.db;
+    const [daily, category, income, balance, memo] = await Promise.all([
+      db.select({ value: min(dailyExpensesTable.date) }).from(dailyExpensesTable),
+      db
+        .select({ value: min(monthlyCategoryExpensesTable.yearMonth) })
+        .from(monthlyCategoryExpensesTable),
+      db.select({ value: min(monthlyIncomesTable.yearMonth) }).from(monthlyIncomesTable),
+      db.select({ value: min(accountBalancesTable.recordedOn) }).from(accountBalancesTable),
+      db.select({ value: min(monthlyMemosTable.yearMonth) }).from(monthlyMemosTable),
+    ]);
+    const months = [daily, category, income, balance, memo]
+      .map((rows) => rows[0]?.value)
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.slice(0, 7));
+    return months.length > 0 ? months.toSorted()[0]! : null;
   }
 }

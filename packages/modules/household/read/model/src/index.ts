@@ -18,4 +18,6 @@ export {
   reviewWindow,
 } from "./review-facts";
 export type { ReviewMaterial } from "./review-facts";
+export { buildRecordExport } from "./record-export";
+export type { RecordExportMaterial } from "./record-export";
 export type { HouseholdReadRepository, MonthlyDailyTotal, StoredReview } from "./repository";

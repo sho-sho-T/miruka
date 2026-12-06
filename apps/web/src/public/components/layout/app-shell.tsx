@@ -1,5 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookHeart, Coins, Home, LogOut, PiggyBank, Receipt, Settings } from "lucide-react";
+import {
+  BookHeart,
+  ChartLine,
+  Coins,
+  Home,
+  LogOut,
+  PiggyBank,
+  Receipt,
+  Settings,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -7,7 +16,7 @@ import type { ReactNode } from "react";
 import type { Viewer } from "~/server/auth/auth-session";
 import { css, cx } from "~/styled-system/css";
 
-type NavPath = "/" | "/expenses" | "/income" | "/assets" | "/report" | "/settings";
+type NavPath = "/" | "/expenses" | "/income" | "/assets" | "/report" | "/trends" | "/settings";
 
 const NAV_ITEMS: readonly { to: NavPath; label: string; icon: LucideIcon; mobile: boolean }[] = [
   { to: "/", label: "ホーム", icon: Home, mobile: true },
@@ -15,8 +24,25 @@ const NAV_ITEMS: readonly { to: NavPath; label: string; icon: LucideIcon; mobile
   { to: "/income", label: "収入", icon: Coins, mobile: true },
   { to: "/assets", label: "資産", icon: PiggyBank, mobile: true },
   { to: "/report", label: "ふりかえり", icon: BookHeart, mobile: true },
+  // スマホの下のメニューは5つまで。推移は上部バーと各画面のリンクから開く
+  { to: "/trends", label: "推移", icon: ChartLine, mobile: false },
   { to: "/settings", label: "設定", icon: Settings, mobile: false },
 ];
+
+const headerIconLink = css({
+  w: "44px",
+  h: "44px",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: "full",
+  color: "text.secondary",
+  _hover: { bg: "bg.muted" },
+  "&[data-status=active]": { color: "text.brand", bg: "bg.primary.subtle" },
+});
+
+/** 年月を引き継がない画面 */
+const MONTHLESS_PATHS = new Set<NavPath>(["/trends", "/settings"]);
 
 /** 表示中の年月を画面をまたいで引き継ぐ */
 function useMonthSearch(): { month?: string } {
@@ -206,7 +232,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
             <Link
               key={to}
               to={to}
-              search={to === "/settings" ? {} : search}
+              search={MONTHLESS_PATHS.has(to) ? {} : search}
               className={sidebarLink}
               activeOptions={{ exact: to === "/", includeSearch: false }}
             >
@@ -304,21 +330,14 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           <Logo size={24} />
         </Link>
         <Link
-          to="/settings"
-          aria-label="設定"
-          className={css({
-            ml: "auto",
-            w: "44px",
-            h: "44px",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "full",
-            color: "text.secondary",
-            _hover: { bg: "bg.muted" },
-            "&[data-status=active]": { color: "text.brand", bg: "bg.primary.subtle" },
-          })}
+          to="/trends"
+          search={{}}
+          aria-label="推移"
+          className={cx(headerIconLink, css({ ml: "auto" }))}
         >
+          <ChartLine size={22} aria-hidden="true" />
+        </Link>
+        <Link to="/settings" aria-label="設定" className={headerIconLink}>
           <Settings size={22} aria-hidden="true" />
         </Link>
       </header>

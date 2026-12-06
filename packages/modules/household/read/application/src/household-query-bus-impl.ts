@@ -11,16 +11,19 @@ import {
   todayInTokyo,
   type AssetOverviewDto,
   type CategoryDto,
+  type FirstRecordedMonthDto,
   type GetAssetOverviewQuery,
   type GetMonthDetailQuery,
   type GetMonthlyReviewQuery,
   type GetMonthlyTrendQuery,
+  type GetRecordExportQuery,
   type HouseholdError,
   type HouseholdQuery,
   type MonthDetailDto,
   type MonthlyReviewIndexItemDto,
   type MonthlyReviewStateDto,
   type MonthlyTrendDto,
+  type RecordExportDto,
   type ReviewGeneratorKind,
 } from "@contracts/household-public";
 import type { HouseholdQueryBus, HouseholdQueryResultMap } from "@contracts/household-server";
@@ -28,6 +31,7 @@ import type { Context } from "@contracts/shared-kernel/server";
 import {
   buildCategoryBreakdown,
   buildCategoryTrend,
+  buildRecordExport,
   canGenerateReview,
   computeLatestBalances,
   computeMonthEndBalances,
@@ -87,6 +91,10 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
           return this.getMonthlyReview(query as GetMonthlyReviewQuery);
         case HouseholdQueryType.ListMonthlyReviews:
           return this.listMonthlyReviews();
+        case HouseholdQueryType.GetFirstRecordedMonth:
+          return this.getFirstRecordedMonth();
+        case HouseholdQueryType.GetRecordExport:
+          return this.getRecordExport(query as GetRecordExportQuery);
         default:
           return null;
       }
@@ -109,6 +117,38 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
 
   private async listMonthlyReviews(): Promise<readonly MonthlyReviewIndexItemDto[]> {
     return this.repository.listReviews();
+  }
+
+  private async getFirstRecordedMonth(): Promise<FirstRecordedMonthDto> {
+    return { month: await this.repository.findFirstRecordedMonth() };
+  }
+
+  private async getRecordExport({
+    fromMonth,
+    toMonth,
+  }: GetRecordExportQuery): Promise<RecordExportDto> {
+    const [categories, accounts, dailyExpenses, categoryExpenses, incomes, memos, balances] =
+      await Promise.all([
+        this.repository.listCategories(),
+        this.repository.listAccounts(),
+        this.repository.listDailyExpenses(firstDayOfMonth(fromMonth), lastDayOfMonth(toMonth)),
+        this.repository.listCategoryExpenses(fromMonth, toMonth),
+        this.repository.listIncomes(fromMonth, toMonth),
+        this.repository.listMemos(fromMonth, toMonth),
+        this.repository.listBalances(),
+      ]);
+    return buildRecordExport({
+      fromMonth,
+      toMonth,
+      today: this.today(),
+      categories,
+      accounts,
+      dailyExpenses,
+      categoryExpenses,
+      incomes,
+      memos,
+      balances,
+    });
   }
 
   private async getMonthlyReview({ month }: GetMonthlyReviewQuery): Promise<MonthlyReviewStateDto> {

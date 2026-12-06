@@ -24,13 +24,11 @@ export const ExpectedVersionSchema = z.number().int().positive().nullable();
 export const AccountKindSchema = z.enum(["main", "savings"]);
 export type AccountKind = z.infer<typeof AccountKindSchema>;
 
-export const TrendMonthsSchema = z.union([
-  z.literal(3),
-  z.literal(6),
-  z.literal(12),
-  z.literal(24),
-]);
-export type TrendMonths = z.infer<typeof TrendMonthsSchema>;
+/** 推移・書き出しで一度に扱える月数の上限（10年） */
+export const MAX_PERIOD_MONTHS = 120;
+
+/** 推移を取り出す月数 */
+export const PeriodMonthsSchema = z.number().int().min(1).max(MAX_PERIOD_MONTHS);
 
 // ---------------------------------------------------------------------------
 // AI 家計レビュー

@@ -1,51 +1,25 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { IncomeEditor } from "~/public/components/features/income-editor";
-import { BalanceChart, IncomeExpenseChart } from "~/public/components/features/trend-charts";
-import {
-  Amount,
-  Card,
-  PageHeader,
-  RangeToggle,
-  Stat,
-  StatusBadge,
-} from "~/public/components/ui/household";
-import { resolveMonth, validateMonthSearch, validateRangeSearch } from "~/public/lib/month";
-import { monthDetailQuery, monthlyTrendQuery } from "~/public/lib/queries";
+import { TrendsLink } from "~/public/components/features/trends";
+import { Amount, Card, PageHeader, Stat, StatusBadge } from "~/public/components/ui/household";
+import { resolveMonth, validateMonthSearch } from "~/public/lib/month";
+import { monthDetailQuery } from "~/public/lib/queries";
 import { css } from "~/styled-system/css";
 
 export const Route = createFileRoute("/_app/income")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    ...validateMonthSearch(search),
-    ...validateRangeSearch(search),
-  }),
-  loaderDeps: ({ search }) => ({ month: resolveMonth(search), range: search.range ?? 12 }),
-  loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(monthDetailQuery(deps.month)),
-      context.queryClient.ensureQueryData(monthlyTrendQuery(deps.month, deps.range)),
-    ]),
+  validateSearch: validateMonthSearch,
+  loaderDeps: ({ search }) => ({ month: resolveMonth(search) }),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(monthDetailQuery(deps.month)),
   head: () => ({ meta: [{ title: "収入 | miruka" }] }),
   component: IncomePage,
 });
 
 function IncomePage() {
-  const search = Route.useSearch();
-  const month = resolveMonth(search);
-  const range = search.range ?? 12;
-  const navigate = useNavigate({ from: Route.fullPath });
+  const month = resolveMonth(Route.useSearch());
   const { data: detail } = useSuspenseQuery(monthDetailQuery(month));
-  const { data: trend } = useSuspenseQuery(monthlyTrendQuery(month, range));
   const summary = detail.summary;
-  const rangeToggle = (
-    <RangeToggle
-      value={range}
-      onChange={(next) =>
-        navigate({ search: (prev) => ({ ...prev, range: next === 12 ? undefined : next }) })
-      }
-    />
-  );
 
   return (
     <>
@@ -93,12 +67,9 @@ function IncomePage() {
           >
             収入から支出を引いた金額です。引き落とし日のずれなどで、口座残高の増減とは少し違うことがあります。
           </p>
-        </Card>
-        <Card className={css({ gridColumn: { lg: "1 / -1" } })}>
-          <IncomeExpenseChart months={trend.months} action={rangeToggle} />
-        </Card>
-        <Card className={css({ gridColumn: { lg: "1 / -1" } })}>
-          <BalanceChart months={trend.months} />
+          <TrendsLink section="income" className={css({ mt: "2" })}>
+            収入と支出の推移を見る
+          </TrendsLink>
         </Card>
       </div>
     </>

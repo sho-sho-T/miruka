@@ -19,7 +19,6 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { formatSignedYen, formatYen } from "~/public/lib/format";
-import { RANGE_OPTIONS } from "~/public/lib/month";
 import { css, cx } from "~/styled-system/css";
 
 /** 金額。未入力（null）は「未入力」と表示し、0円と区別する */
@@ -335,51 +334,6 @@ export function MonthSwitcher({ month }: { month: string }) {
           今月
         </button>
       )}
-    </div>
-  );
-}
-
-/** グラフの期間（3・6・12・24か月）の切り替え */
-export function RangeToggle({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (value: (typeof RANGE_OPTIONS)[number]) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label="期間"
-      className={cx(
-        "no-print",
-        css({ display: "inline-flex", p: "0.5", gap: "0.5", bg: "bg.muted", borderRadius: "md" }),
-      )}
-    >
-      {RANGE_OPTIONS.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === option}
-          onClick={() => onChange(option)}
-          className={css({
-            minH: "32px",
-            minW: "48px",
-            px: "2",
-            border: "none",
-            borderRadius: "sm",
-            fontSize: "xs",
-            fontWeight: "bold",
-            cursor: "pointer",
-            bg: value === option ? "bg.raised" : "transparent",
-            color: value === option ? "text.primary" : "text.secondary",
-            boxShadow: value === option ? "1" : "none",
-          })}
-        >
-          {option}か月
-        </button>
-      ))}
     </div>
   );
 }

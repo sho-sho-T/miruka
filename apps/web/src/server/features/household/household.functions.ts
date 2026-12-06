@@ -65,6 +65,14 @@ export const listMonthlyReviews = createServerFn({ method: "GET" }).handler(
   ),
 );
 
+export const getFirstRecordedMonth = createServerFn({ method: "GET" }).handler(
+  queryHandler(({ ctx, container }) =>
+    container
+      .resolve(Tokens.householdQueryBus)
+      .execute({ queryType: HouseholdQueryType.GetFirstRecordedMonth }, ctx),
+  ),
+);
+
 export const getCategories = createServerFn({ method: "GET" }).handler(
   queryHandler(({ ctx, container }) =>
     container

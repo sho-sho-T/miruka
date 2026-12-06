@@ -44,13 +44,15 @@ apps/web                                      画面・server function・CSV ル
 | `/login`    | ログイン   | Google でログイン。許可されていないアカウントはエラー表示                                                         |
 | `/`         | ホーム     | 共通資産合計 → きょうの支出（その場で記録）→ 月のようす・次にすること → 話すきっかけ → メモ → グラフ → 最近の記録 |
 | `/expenses` | 支出       | 記録の進み具合 / 日別（入力・カレンダー・グラフ）/ カテゴリ別（一括入力・ドーナツ・前月比較）                     |
-| `/income`   | 収入       | 共通口座への月間入金額の入力（先月と同じ金額をワンタップ）、推移                                                  |
-| `/assets`   | 資産       | 最新残高・残高の記録（きょう / 月末をワンタップ）・推移グラフ・月末残高の表・履歴                                 |
+| `/income`   | 収入       | 共通口座への月間入金額の入力（先月と同じ金額をワンタップ）、その月の収支                                          |
+| `/assets`   | 資産       | 最新残高・残高の記録（きょう / 月末をワンタップ）・履歴                                                           |
 | `/report`   | ふりかえり | 話すきっかけ、月次メモ、AI 家計レビュー（作成・過去分の一覧）、A4 レポートのプレビュー・印刷、CSV 出力            |
+| `/trends`   | 推移       | 期間を選んで、期間のまとめ・収入と支出・収支・カテゴリ・資産の推移・月末残高の表、AI に渡す記録の書き出し         |
 | `/settings` | 設定       | カテゴリ（追加・名称変更・無効化・並べ替え）、口座名、ログアウト                                                  |
 
-すべての画面で `?month=YYYY-MM` による年月切り替えを共通化する。
-PC（1024px〜）はサイドバー、それ未満はボトムナビゲーション（設定は上部アイコン）。
+月次の画面（ホーム・支出・収入・資産・ふりかえり）は `?month=YYYY-MM` による年月切り替えを共通化する。
+推移は月ではなく期間（`?range=3m|6m|12m|year|all|custom&from=&to=`）で見る（9章）。
+PC（1024px〜）はサイドバー、それ未満はボトムナビゲーション（5つまで。推移と設定は上部アイコン）。
 
 ### 体験の方針
 
@@ -205,4 +207,34 @@ modules/household/write/model   ReviewWriter などのポート・findUngrounded
 modules/household/write/application  GenerateMonthlyReviewHandler（作成の可否・検証・保存）
 modules/household/infra/d1      D1MonthlyReviewRepository
 modules/household/infra/gemini  GeminiReviewWriter（fetch で REST を呼ぶ。SDK なし）・プロンプト・SampleReviewWriter
+```
+
+## 9. 推移と、AI に渡す記録の書き出し
+
+### 9.1 月次の画面と期間の画面を分ける
+
+支出・収入・資産・ふりかえりは「その月を記録し、ふりかえる」画面。期間を切り替えて見るグラフ（カテゴリごとの推移・収入と支出・収支・資産・月末残高の表）は、月次の画面に置くと「見ている月」と「グラフの期間」の2つの基準が混ざるため、推移ページ（`/trends`）にまとめた。
+
+- 期間はページ上部で1つだけ選び、グラフ・期間のまとめ・書き出しのすべてに使う。指定以外は今月（今日まで）で終わる
+- 月次の画面には、移したグラフの場所に推移ページの該当カードへのリンク（`/trends#income` など）を残す
+- ホームは全体をざっと見る場所なので、収入と支出・資産のグラフは直近12か月に固定して残し、推移ページへのリンクを付ける
+- 期間のまとめ（`summarizePeriod`）: 合計は記録のある月だけを足す。月平均は終わった月だけで計算する（今月の途中で平均が下がらないように）。資産の増減は期間の前月末から、いちばん新しい月末まで
+- 一度に扱える期間は120か月まで（`MAX_PERIOD_MONTHS`）
+
+### 9.2 AI に渡す記録（Markdown）
+
+ChatGPT・Claude などにファイルを添付するか貼り付けて、アドバイスをもらうための書き出し。アプリからは AI を呼ばない。
+
+- 形式は Markdown。CSV では「数字の意味（未入力と 0 円の違い・収入の定義・日別とカテゴリ別の差額）」と「メモ」を伝えられず、AI が読み違えるため。前提を先に書き、表は Markdown の表にする
+- 中身: 読み方 → 期間のまとめ → 月ごとの収支 → 口座別の月末残高 → カテゴリ別（期間の合計・月ごと）→ 日別（今日までの全日）→ 月ごとのメモ
+- 数字はすべてアプリで計算して載せる（8.1 と同じ考え方）。未入力は「—」、0 円は「0」
+- 含めないもの: 記録した人の名前、口座の名前（「メイン口座」「貯蓄口座」に置き換える）、AI 家計レビュー、相談の文例
+- メモは本文をそのまま引用（`>`）で載せる。本文の見出し記号などで全体の構造が崩れないようにするため。外部の AI に渡す前に中身を確かめられるよう、画面にプレビューを置く
+- `GET /api/export/records?from=YYYY-MM&to=YYYY-MM`（`&download=1` でファイル保存）。CSV と同じく認証・ホワイトリストを毎回判定する
+
+```
+contracts/household/public      summarizePeriod / PeriodSummaryDto / RecordExportDto / GetRecordExport / GetFirstRecordedMonth
+modules/household/read/model    buildRecordExport（期間の記録をまとめる。名前・口座名を落とす）
+apps/web/src/server/features/household/record-export-markdown.ts   Markdown にする
+apps/web/src/routes/_app/trends.tsx / routes/api/export/records.ts  画面と書き出しの URL
 ```

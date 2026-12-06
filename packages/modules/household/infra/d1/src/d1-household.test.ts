@@ -338,3 +338,51 @@ describe("書き込みと集計", () => {
     expect(second._unsafeUnwrapErr().tag).toBe("HouseholdConflict");
   });
 });
+
+describe("記録の書き出し", () => {
+  test("いちばん古い記録の月は、支出・収入・残高・メモのうち最も古いもの", async () => {
+    const read = new D1HouseholdReadRepository(database.db);
+    expect(await read.findFirstRecordedMonth()).toBeNull();
+
+    await run(`INSERT INTO daily_expenses VALUES ('2026-03-05', 100, ${audit})`);
+    await run(`INSERT INTO monthly_incomes VALUES ('2026-02', 100, ${audit})`);
+    expect(await read.findFirstRecordedMonth()).toBe("2026-02");
+
+    await run(`INSERT INTO account_balances VALUES ('main', '2025-12-31', 100, ${audit})`);
+    expect(await read.findFirstRecordedMonth()).toBe("2025-12");
+
+    await run(`INSERT INTO monthly_memos VALUES ('2025-11', 'はじめた', ${audit})`);
+    expect(await read.findFirstRecordedMonth()).toBe("2025-11");
+  });
+
+  test("期間の記録を、口座の名前と記録した人を含めずに書き出す", async () => {
+    await run(`INSERT INTO daily_expenses VALUES ('2026-12-01', 1200, ${audit})`);
+    await run(`INSERT INTO daily_expenses VALUES ('2026-12-02', 0, ${audit})`);
+    await run(`INSERT INTO monthly_category_expenses VALUES ('2026-12', 'food', 1200, ${audit})`);
+    await run(`INSERT INTO monthly_incomes VALUES ('2026-12', 400000, ${audit})`);
+    await run(`INSERT INTO monthly_memos VALUES ('2026-12', '年末の買い出し', ${audit})`);
+    await run(`INSERT INTO account_balances VALUES ('main', '2026-12-31', 1000, ${audit})`);
+    await run(`INSERT INTO account_balances VALUES ('savings', '2026-12-31', 2000, ${audit})`);
+
+    const result = (
+      await queries.execute(
+        { queryType: HouseholdQueryType.GetRecordExport, fromMonth: "2026-11", toMonth: "2026-12" },
+        taro,
+      )
+    )._unsafeUnwrap();
+    const december = result.months[1]!;
+    expect(december.summary).toMatchObject({ income: 400000, expense: 1200, balance: 398800 });
+    expect(december.days.slice(0, 3)).toEqual([
+      { date: "2026-12-01", amount: 1200 },
+      { date: "2026-12-02", amount: 0 },
+      { date: "2026-12-03", amount: null },
+    ]);
+    expect(december.memo).toBe("年末の買い出し");
+    expect(december.monthEnd.total).toBe(3000);
+    expect(result.categories.find((c) => c.name === "食費")?.total).toBe(1200);
+    expect(result.months[0]!.summary.expense).toBeNull();
+    const json = JSON.stringify(result);
+    expect(json).not.toContain("サンプル銀行");
+    expect(json).not.toContain("u-taro");
+  });
+});
