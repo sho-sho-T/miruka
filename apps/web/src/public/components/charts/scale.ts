@@ -74,3 +74,21 @@ export function axisLabelIndices(count: number, step: number): Set<number> {
   }
   return new Set(indices);
 }
+
+/**
+ * 横軸ラベルの下に添えるグループ名（年など）の位置。
+ * 表示するラベルのうち、最初のものと、直前に表示したラベルからグループが変わったものにだけ付ける
+ */
+export function groupLabelIndices(
+  groups: readonly (string | undefined)[],
+  shown: ReadonlySet<number>,
+): Set<number> {
+  const result = new Set<number>();
+  let previous: string | undefined;
+  for (const i of [...shown].toSorted((a, b) => a - b)) {
+    const group = groups[i];
+    if (group !== undefined && group !== previous) result.add(i);
+    previous = group;
+  }
+  return result;
+}

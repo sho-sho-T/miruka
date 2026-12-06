@@ -5,7 +5,7 @@ import { formatCompactYen, formatYen } from "~/public/lib/format";
 import { css } from "~/styled-system/css";
 
 import { Tooltip, axisTextClass, valueTextClass } from "./chart-frame";
-import { axisLabelIndices, labelStep, linearScale, niceTicks } from "./scale";
+import { axisLabelIndices, groupLabelIndices, labelStep, linearScale, niceTicks } from "./scale";
 
 export interface LineSeries {
   readonly key: string;
@@ -16,6 +16,8 @@ export interface LineSeries {
 }
 
 const MARGIN = { top: 16, right: 52, bottom: 22, left: 46 };
+/** 横軸の下に年などのグループ名を添えるときに足す余白 */
+const GROUP_ROW = 14;
 
 /**
  * 折れ線グラフ。未登録の期間で線を途切れさせ、0 円として描かない。
@@ -23,6 +25,7 @@ const MARGIN = { top: 16, right: 52, bottom: 22, left: 46 };
  */
 export function LineChart({
   labels,
+  groups,
   titles,
   series,
   height = 200,
@@ -32,6 +35,8 @@ export function LineChart({
   fixedWidth,
 }: {
   labels: readonly string[];
+  /** 横軸ラベルの下に添えるグループ名（年など）。変わり目にだけ表示する */
+  groups?: readonly string[];
   titles?: readonly string[];
   series: readonly LineSeries[];
   height?: number;
@@ -51,12 +56,14 @@ export function LineChart({
   const padding = (max - min) * 0.1 || Math.max(max * 0.1, 1);
   const ticks = niceTicks(Math.max(0, min - padding), max + padding);
   const plotW = Math.max(width - MARGIN.left - MARGIN.right, 10);
-  const plotH = height - MARGIN.top - MARGIN.bottom;
+  const bottom = MARGIN.bottom + (groups ? GROUP_ROW : 0);
+  const plotH = height - MARGIN.top - bottom;
   const y = linearScale([ticks[0]!, ticks.at(-1)!], [MARGIN.top + plotH, MARGIN.top]);
   const count = labels.length;
   const x = (i: number) =>
     count <= 1 ? MARGIN.left + plotW / 2 : MARGIN.left + (plotW * i) / (count - 1);
   const shownLabels = axisLabelIndices(count, labelStep(count, plotW, 40));
+  const shownGroups = groupLabelIndices(groups ?? [], shownLabels);
 
   return (
     <div ref={ref} className={css({ position: "relative", w: "100%" })}>
@@ -94,9 +101,21 @@ export function LineChart({
         ))}
         {labels.map((label, i) =>
           shownLabels.has(i) ? (
-            <text key={label} x={x(i)} y={height - 6} textAnchor="middle" className={axisTextClass}>
-              {label}
-            </text>
+            <g key={label}>
+              <text
+                x={x(i)}
+                y={height - 6 - (groups ? GROUP_ROW : 0)}
+                textAnchor="middle"
+                className={axisTextClass}
+              >
+                {label}
+              </text>
+              {shownGroups.has(i) && (
+                <text x={x(i)} y={height - 6} textAnchor="middle" className={axisTextClass}>
+                  {groups![i]}
+                </text>
+              )}
+            </g>
           ) : null,
         )}
         {active !== null && (

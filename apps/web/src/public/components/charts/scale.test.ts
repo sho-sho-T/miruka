@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { axisLabelIndices, barPath, labelStep, linearScale, niceTicks } from "./scale";
+import {
+  axisLabelIndices,
+  barPath,
+  groupLabelIndices,
+  labelStep,
+  linearScale,
+  niceTicks,
+} from "./scale";
 
 describe("niceTicks", () => {
   test("0 から最大値を覆うきりのよい目盛り", () => {
@@ -56,5 +63,19 @@ describe("axisLabelIndices", () => {
   test("1 つだけ・空", () => {
     expect([...axisLabelIndices(1, 1)]).toEqual([0]);
     expect([...axisLabelIndices(0, 1)]).toEqual([]);
+  });
+});
+
+describe("groupLabelIndices", () => {
+  const groups = ["2024年", "2024年", "2025年", "2025年", "2025年", "2026年"];
+  test("最初の表示ラベルと、グループが変わった表示ラベルにだけ付ける", () => {
+    expect([...groupLabelIndices(groups, new Set([0, 1, 2, 3, 4, 5]))]).toEqual([0, 2, 5]);
+  });
+  test("グループの変わり目が省かれていても、次に表示するラベルに付ける", () => {
+    expect([...groupLabelIndices(groups, new Set([0, 3, 5]))]).toEqual([0, 3, 5]);
+    expect([...groupLabelIndices(groups, new Set([1, 4]))]).toEqual([1, 4]);
+  });
+  test("グループが無ければ付けない", () => {
+    expect([...groupLabelIndices([], new Set([0, 1]))]).toEqual([]);
   });
 });

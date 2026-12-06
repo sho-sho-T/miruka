@@ -57,8 +57,14 @@ export function formatMonthOnly(ym: string): string {
 }
 
 /** "2026-12" → "2026/12"（グラフの軸用。年が変わる月だけ年を付けるときに使う） */
-export function formatMonthAxis(ym: string, withYear: boolean): string {
-  return withYear ? `${ym.slice(2, 4)}/${Number(ym.slice(5, 7))}` : `${Number(ym.slice(5, 7))}月`;
+/** "2025-01" → "1月"（グラフの横軸） */
+export function formatMonthAxis(ym: string): string {
+  return `${Number(ym.slice(5, 7))}月`;
+}
+
+/** "2025-01" → "2025年"（グラフの横軸で月の下に添える年） */
+export function formatYearAxis(ym: string): string {
+  return `${ym.slice(0, 4)}年`;
 }
 
 /** ISO 日時 → "2026/12/3 14:05"（Asia/Tokyo） */

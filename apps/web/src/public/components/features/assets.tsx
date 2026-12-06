@@ -4,7 +4,6 @@ import {
   lastDayOfMonth,
   type AccountDto,
   type AssetOverviewDto,
-  type MonthEndBalanceDto,
 } from "@contracts/household-public";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
@@ -20,6 +19,7 @@ import {
   amountToInput,
   formatDateShort,
   formatMonthAxis,
+  formatYearAxis,
   formatMonthDay,
   formatSignedYen,
   formatYen,
@@ -657,10 +657,6 @@ export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
   );
 }
 
-function monthLabels(monthEnds: readonly MonthEndBalanceDto[]) {
-  return monthEnds.map((m, i) => formatMonthAxis(m.month, i === 0 || m.month.endsWith("-01")));
-}
-
 const ACCOUNT_COLORS = { main: "var(--series-1)", savings: "var(--series-3)" } as const;
 
 /**
@@ -721,7 +717,8 @@ export function AssetTotalChart({
             : "共通資産合計の推移の折れ線グラフ"
         }
         height={height}
-        labels={monthLabels(months)}
+        labels={months.map((m) => formatMonthAxis(m.month))}
+        groups={months.map((m) => formatYearAxis(m.month))}
         titles={months.map((m) => `${formatYearMonthJa(m.month)}末`)}
         series={series}
       />

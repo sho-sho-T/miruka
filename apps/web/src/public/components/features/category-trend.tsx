@@ -5,7 +5,7 @@ import { BarChart } from "~/public/components/charts/bar-chart";
 import { ChartFrame } from "~/public/components/charts/chart-frame";
 import { Card, Stat } from "~/public/components/ui/household";
 import { chipButtonSelected, chipButtonTonal } from "~/public/components/ui/primitives";
-import { formatMonthAxis, formatYen } from "~/public/lib/format";
+import { formatMonthAxis, formatYearAxis, formatYen } from "~/public/lib/format";
 import { css } from "~/styled-system/css";
 
 const chipListClass = css({ display: "flex", flexWrap: "wrap", gap: "2" });
@@ -61,7 +61,6 @@ export function CategoryTrendCard({
   const total = sum(values);
   const average = values.length > 0 ? Math.round(total / values.length) : null;
   const maxIndex = values.length > 0 ? selected.amounts.indexOf(Math.max(...values)) : -1;
-  const labels = months.map((m, i) => formatMonthAxis(m.month, i === 0 || m.month.endsWith("-01")));
 
   return (
     <Card title="カテゴリごとの推移" action={action}>
@@ -117,7 +116,8 @@ export function CategoryTrendCard({
           series={[{ key: "amount", label: selected.name, color: "var(--series-2)" }]}
           data={months.map((m, i) => ({
             key: m.month,
-            label: labels[i]!,
+            label: formatMonthAxis(m.month),
+            group: formatYearAxis(m.month),
             title: formatYearMonthJa(m.month),
             values: { amount: selected.amounts[i] ?? null },
           }))}

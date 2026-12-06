@@ -2,11 +2,7 @@ import { formatYearMonthJa, type MonthSummaryDto } from "@contracts/household-pu
 
 import { BarChart } from "~/public/components/charts/bar-chart";
 import { ChartFrame } from "~/public/components/charts/chart-frame";
-import { formatMonthAxis, formatSignedYen, formatYen } from "~/public/lib/format";
-
-function axisLabels(months: readonly MonthSummaryDto[]) {
-  return months.map((m, i) => formatMonthAxis(m.month, i === 0 || m.month.endsWith("-01")));
-}
+import { formatMonthAxis, formatSignedYen, formatYearAxis, formatYen } from "~/public/lib/format";
 
 function statusLabel(m: MonthSummaryDto): string {
   if (m.isFinal) return "確定";
@@ -40,7 +36,6 @@ export function IncomeExpenseChart({
   title?: string;
   action?: React.ReactNode;
 }) {
-  const labels = axisLabels(months);
   return (
     <ChartFrame
       title={chartTitle}
@@ -71,9 +66,10 @@ export function IncomeExpenseChart({
           { key: "income", label: "入金", color: "var(--series-1)" },
           { key: "expense", label: "支出", color: "var(--series-2)" },
         ]}
-        data={months.map((m, i) => ({
+        data={months.map((m) => ({
           key: m.month,
-          label: labels[i]!,
+          label: formatMonthAxis(m.month),
+          group: formatYearAxis(m.month),
           title: title(m),
           values: { income: m.income, expense: m.expense },
         }))}
@@ -92,7 +88,6 @@ export function MonthlyExpenseChart({
   height?: number;
   fixedWidth?: number;
 }) {
-  const labels = axisLabels(months);
   return (
     <BarChart
       ariaLabel="月別支出の棒グラフ"
@@ -100,9 +95,10 @@ export function MonthlyExpenseChart({
       fixedWidth={fixedWidth}
       labelKeys={months.filter((m) => m.expense !== null).map((m) => m.month)}
       series={[{ key: "expense", label: "支出", color: "var(--series-2)" }]}
-      data={months.map((m, i) => ({
+      data={months.map((m) => ({
         key: m.month,
-        label: labels[i]!,
+        label: formatMonthAxis(m.month),
+        group: formatYearAxis(m.month),
         title: title(m),
         values: { expense: m.expense },
       }))}

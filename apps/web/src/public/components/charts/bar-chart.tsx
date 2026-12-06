@@ -5,7 +5,7 @@ import { formatCompactYen, formatYen } from "~/public/lib/format";
 import { css } from "~/styled-system/css";
 
 import { Tooltip, axisTextClass, valueTextClass } from "./chart-frame";
-import { barPath, labelStep, linearScale, niceTicks } from "./scale";
+import { barPath, groupLabelIndices, labelStep, linearScale, niceTicks } from "./scale";
 
 export interface BarSeries {
   readonly key: string;
@@ -17,6 +17,8 @@ export interface BarDatum {
   readonly key: string;
   /** 軸のラベル */
   readonly label: string;
+  /** 軸のラベルの下に添えるグループ名（年など）。変わり目にだけ表示する */
+  readonly group?: string;
   /** ツールチップの見出し */
   readonly title?: string;
   /** null は未入力（棒を描かず、基線に短い印を付ける）。キーが無ければ対象外（未来の日など）で何も描かない */
@@ -24,6 +26,8 @@ export interface BarDatum {
 }
 
 const MARGIN = { top: 18, right: 8, bottom: 22, left: 46 };
+/** 横軸の下に年などのグループ名を添えるときに足す余白 */
+const GROUP_ROW = 14;
 const MAX_BAR = 24;
 const GAP = 2;
 
@@ -67,7 +71,8 @@ export function BarChart({
   );
   const ticks = niceTicks(Math.min(0, ...numbers), Math.max(0, ...numbers));
   const plotW = Math.max(width - MARGIN.left - MARGIN.right, 10);
-  const plotH = height - MARGIN.top - MARGIN.bottom;
+  const hasGroups = data.some((d) => d.group !== undefined);
+  const plotH = height - MARGIN.top - MARGIN.bottom - (hasGroups ? GROUP_ROW : 0);
   const y = linearScale([ticks[0]!, ticks.at(-1)!], [MARGIN.top + plotH, MARGIN.top]);
   const band = plotW / Math.max(data.length, 1);
   const barW = Math.max(
@@ -76,6 +81,10 @@ export function BarChart({
   );
   const groupW = barW * series.length + GAP * (series.length - 1);
   const step = labelStep(data.length, plotW);
+  const shownGroups = groupLabelIndices(
+    data.map((d) => d.group),
+    new Set(data.map((_, i) => i).filter((i) => i % step === 0)),
+  );
   const baseline = y(0);
 
   const defaultLabelKey = (() => {
@@ -180,11 +189,21 @@ export function BarChart({
               {i % step === 0 && (
                 <text
                   x={MARGIN.left + band * i + band / 2}
-                  y={height - 6}
+                  y={height - 6 - (hasGroups ? GROUP_ROW : 0)}
                   textAnchor="middle"
                   className={axisTextClass}
                 >
                   {d.label}
+                </text>
+              )}
+              {shownGroups.has(i) && (
+                <text
+                  x={MARGIN.left + band * i + band / 2}
+                  y={height - 6}
+                  textAnchor="middle"
+                  className={axisTextClass}
+                >
+                  {d.group}
                 </text>
               )}
               <rect
