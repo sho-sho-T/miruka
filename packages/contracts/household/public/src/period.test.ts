@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { MonthEndBalanceDto, MonthSummaryDto } from "./dto";
-import { monthsBetween, monthsOf, summarizePeriod } from "./period";
+import { assetTrend, median, monthsBetween, monthsOf, summarizePeriod } from "./period";
 
 function month(
   ym: string,
@@ -118,6 +118,8 @@ describe("summarizePeriod", () => {
       endMonth: "2026-11",
       endTotal: 5_400_000,
       change: 400_000,
+      months: 3,
+      changePerMonth: 133_333,
     });
   });
 
@@ -141,5 +143,106 @@ describe("summarizePeriod", () => {
       today: "2026-12-06",
     });
     expect(summary.assets).toBeNull();
+  });
+
+  test("いつもの月（中央値）は、臨時の入金や一時的な大きな支出に引っ張られない。平均の分母も返す", () => {
+    const summary = summarizePeriod({
+      months: [
+        month("2026-07", { income: 300_000, expense: 250_000 }),
+        // 結婚式とボーナスからの追加があった月
+        month("2026-08", { income: 900_000, expense: 1_450_000 }),
+        month("2026-09", { income: 300_000, expense: 260_000 }),
+        month("2026-10", { expense: 240_000 }),
+        // 今月（途中）は平均にも中央値にも入れない
+        month("2026-12", { income: 300_000, expense: 10_000 }),
+      ],
+      monthEnds: [],
+      today: "2026-12-06",
+    });
+    expect(summary).toMatchObject({
+      averageIncome: 500_000,
+      averageIncomeMonths: 3,
+      typicalIncome: 300_000,
+      averageExpense: 550_000,
+      averageExpenseMonths: 4,
+      typicalExpense: 255_000,
+    });
+  });
+
+  test("終わった月が3か月に満たなければ、いつもの月は出さない", () => {
+    const summary = summarizePeriod({
+      months: [
+        month("2026-10", { income: 300_000, expense: 250_000 }),
+        month("2026-11", { income: 300_000, expense: 260_000 }),
+      ],
+      monthEnds: [],
+      today: "2026-12-06",
+    });
+    expect(summary.typicalIncome).toBeNull();
+    expect(summary.typicalExpense).toBeNull();
+    expect(summary.averageExpenseMonths).toBe(2);
+  });
+});
+
+describe("median", () => {
+  test("奇数個は真ん中、偶数個は真ん中2つの平均（円に丸める）", () => {
+    expect(median([])).toBeNull();
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([1, 2, 4, 100])).toBe(3);
+    expect(median([1, 2])).toBe(2);
+  });
+});
+
+describe("assetTrend（共通資産の半年・1年の増減）", () => {
+  const ends = (totals: Record<string, number | null>): MonthEndBalanceDto[] =>
+    monthsOf("2025-11", "2026-12").map((ym) => monthEnd(ym, totals[ym] ?? null, null));
+
+  test("いちばん新しい月末を基準に、6か月前・12か月前の月末と比べる", () => {
+    expect(
+      assetTrend(
+        ends({
+          "2025-12": 4_000_000,
+          "2026-06": 4_900_000,
+          "2026-11": 5_100_000,
+          "2026-12": 5_200_000,
+        }),
+      ),
+    ).toEqual({
+      endMonth: "2026-12",
+      endTotal: 5_200_000,
+      halfYear: {
+        startMonth: "2026-06",
+        startTotal: 4_900_000,
+        change: 300_000,
+        changePerMonth: 50_000,
+      },
+      year: {
+        startMonth: "2025-12",
+        startTotal: 4_000_000,
+        change: 1_200_000,
+        changePerMonth: 100_000,
+      },
+    });
+  });
+
+  test("今月の月末がまだ無ければ、前月末を基準にする", () => {
+    const trend = assetTrend(
+      ends({ "2025-11": 4_000_000, "2026-05": 4_600_000, "2026-11": 4_300_000 }),
+    );
+    expect(trend).toMatchObject({
+      endMonth: "2026-11",
+      halfYear: { startMonth: "2026-05", change: -300_000, changePerMonth: -50_000 },
+      year: { startMonth: "2025-11", change: 300_000, changePerMonth: 25_000 },
+    });
+  });
+
+  test("比べる月末がそろっていなければ null（推測で埋めない）", () => {
+    expect(assetTrend(ends({ "2026-11": 4_300_000, "2026-08": 4_000_000 }))).toMatchObject({
+      halfYear: null,
+      year: null,
+    });
+    // 基準にできる月末（今月か前月）が無い
+    expect(assetTrend(ends({ "2026-09": 4_000_000, "2026-03": 3_000_000 }))).toBeNull();
+    expect(assetTrend([])).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  AssetTrendDto,
   CategoryBreakdownItemDto,
   DailyExpenseDto,
   MonthEndBalanceDto,
@@ -49,6 +50,21 @@ function summary(extra: Partial<MonthSummaryDto> = {}): MonthSummaryDto {
 
 function monthEnd(extra: Partial<MonthEndBalanceDto> = {}): MonthEndBalanceDto {
   return { month: "2026-11", balances: [], total: null, change: null, ...extra };
+}
+
+function since(startMonth: string, change: number | null, months: number) {
+  return change === null
+    ? null
+    : { startMonth, startTotal: 1_000_000, change, changePerMonth: Math.round(change / months) };
+}
+
+function trend(halfYearChange: number | null, yearChange: number | null = null): AssetTrendDto {
+  return {
+    endMonth: "2026-11",
+    endTotal: 1_000_000,
+    halfYear: since("2026-05", halfYearChange, 6),
+    year: since("2025-11", yearChange, 12),
+  };
 }
 
 function category(
@@ -139,7 +155,7 @@ describe("話すきっかけ", () => {
   const base = { memo: null, summary: summary() };
 
   test("データが無ければ何も出さない", () => {
-    expect(buildTalkPrompts({ ...base, breakdown: [] }, monthEnd())).toEqual([]);
+    expect(buildTalkPrompts({ ...base, breakdown: [] }, null)).toEqual([]);
   });
 
   test("資産の増減・特別な出費・増えたカテゴリを最大3つ", () => {
@@ -153,26 +169,32 @@ describe("話すきっかけ", () => {
           category("食費", 57100, 59900),
         ],
       },
-      monthEnd({ total: 3_000_000, change: 64_000 }),
+      trend(64_000),
     );
     expect(prompts.map((p) => p.kind)).toEqual(["assets-up", "special", "more"]);
-    expect(prompts[0]!.title).toBe("共通資産が 64,000円 増えました");
+    expect(prompts[0]!.title).toBe("共通資産はこの半年で 64,000円 増えました");
     expect(prompts[1]!.title).toBe("旅行に 86,000円");
     expect(prompts[2]!.title).toBe("外食費が先月より 5,300円 多め");
   });
 
   test("資産が減った月も責めない言い方にする", () => {
-    const [prompt] = buildTalkPrompts(
-      { ...base, breakdown: [] },
-      monthEnd({ total: 1, change: -13_500 }),
-    );
-    expect(prompt).toMatchObject({ kind: "assets-down", title: "共通資産は 13,500円 減りました" });
+    const [prompt] = buildTalkPrompts({ ...base, breakdown: [] }, trend(-13_500));
+    expect(prompt).toMatchObject({
+      kind: "assets-down",
+      title: "共通資産はこの半年で 13,500円 減りました",
+    });
     expect(prompt!.body).not.toMatch(/使いすぎ|赤字|無駄/);
+  });
+
+  test("半年前の月末残高が無ければ、1年の動きで話す。どちらも無ければ資産の話題は出さない", () => {
+    const [prompt] = buildTalkPrompts({ ...base, breakdown: [] }, trend(null, 240_000));
+    expect(prompt!.title).toBe("共通資産はこの1年で 240,000円 増えました");
+    expect(buildTalkPrompts({ ...base, breakdown: [] }, trend(null, null))).toEqual([]);
   });
 
   test("小さな変化は取り上げない", () => {
     expect(
-      buildTalkPrompts({ ...base, breakdown: [category("食費", 50500, 50000)] }, monthEnd()),
+      buildTalkPrompts({ ...base, breakdown: [category("食費", 50500, 50000)] }, null),
     ).toEqual([]);
   });
 });
@@ -198,7 +220,7 @@ describe("最近の更新", () => {
     expect(items.map((i) => [i.who, i.what])).toEqual([
       ["たろう", "12/3(木)の支出"],
       ["はなこ", "日別の支出 2日分"],
-      ["はなこ", "収入"],
+      ["はなこ", "入金"],
     ]);
   });
 });

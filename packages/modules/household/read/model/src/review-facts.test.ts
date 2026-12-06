@@ -1,4 +1,4 @@
-import { datesOfMonth, monthRange } from "@contracts/household-public";
+import { datesOfMonth, monthRange, PREMISES_VERSION } from "@contracts/household-public";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -238,7 +238,32 @@ describe("canGenerateReview / reviewMissingNotes", () => {
   });
 });
 
+describe("入金がいつもの月より目立って多いとき", () => {
+  test("差額を「臨時の入金を含む可能性」の目安として出す。いつもどおりなら出さない", () => {
+    const base = material();
+    const usual = buildReviewFacts(base);
+    expect(usual.history.incomeAboveTypical).toBeNull();
+
+    const typical = usual.history.typicalIncome!;
+    const withBonus = buildReviewFacts({
+      ...base,
+      incomes: base.incomes.map((i) =>
+        i.month === base.month ? { ...i, amount: typical + 300_000 } : i,
+      ),
+    });
+    expect(withBonus.history.incomeAboveTypical).toBe(300_000);
+  });
+});
+
 describe("hashReviewMaterial", () => {
+  test("数字の前提の版を含める。版 0 は前提を導入する前のハッシュ", () => {
+    const base = material();
+    expect(hashReviewMaterial(base)).toBe(hashReviewMaterial(base, PREMISES_VERSION));
+    expect(hashReviewMaterial(base)).not.toBe(hashReviewMaterial(base, 0));
+    // 導入前のハッシュは、導入前の実装が出していた値のまま（保存済みのレビューと突き合わせるため）
+    expect(hashReviewMaterial(base, 0)).toBe("038056a7423754");
+  });
+
   test("同じ材料なら同じ値（並び順や today に左右されない）", () => {
     const base = material();
     expect(hashReviewMaterial(base)).toBe(

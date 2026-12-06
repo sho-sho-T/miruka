@@ -57,7 +57,10 @@ export interface MonthSummaryDto {
   readonly income: number | null;
   /** 月間支出合計（日別支出の合計）。1日も入力が無ければ null */
   readonly expense: number | null;
-  /** 収支 = income − expense。どちらかが未入力なら null */
+  /**
+   * 入金と支出の差 = income − expense（参考値）。どちらかが未入力なら null。
+   * 入金は共通口座に入ったお金だけ、支出は個人の現金払いも含むので、黒字・赤字や貯蓄額を表さない
+   */
   readonly balance: number | null;
   readonly daysInMonth: number;
   /** 入力済みの日数 */
@@ -74,7 +77,7 @@ export interface MonthSummaryDto {
   readonly status: EntryStatus;
   /** 月が終わっているか */
   readonly isClosed: boolean;
-  /** 収入・支出とも入力が完了しており、確定した収支として扱えるか */
+  /** 入金・支出とも入力が完了しており、確定した月として扱えるか */
   readonly isFinal: boolean;
 }
 
@@ -155,6 +158,27 @@ export interface LatestBalancesDto {
   readonly datesDiffer: boolean;
 }
 
+/** ある月末から基準の月末までの、共通資産（預金残高の合計）の増減 */
+export interface AssetChangeDto {
+  readonly startMonth: string;
+  readonly startTotal: number;
+  readonly change: number;
+  /** 1か月あたりの増減（円に丸める） */
+  readonly changePerMonth: number;
+}
+
+/**
+ * 共通資産の中長期の増減。貯蓄の状況は単月ではなくこれで見る。
+ * 預金残高の増減であり、カードの未引き落とし分を差し引いた純資産の増減ではない。
+ */
+export interface AssetTrendDto {
+  /** 基準の月末（合計がそろっている、いちばん新しい月末） */
+  readonly endMonth: string;
+  readonly endTotal: number;
+  readonly halfYear: AssetChangeDto | null;
+  readonly year: AssetChangeDto | null;
+}
+
 export interface AssetOverviewDto {
   readonly today: string;
   readonly endMonth: string;
@@ -165,6 +189,8 @@ export interface AssetOverviewDto {
   readonly previousMonthEnd: MonthEndBalanceDto;
   /** 最新の合計 − 前月末の合計。どちらかが確定していなければ null */
   readonly changeFromPreviousMonthEnd: number | null;
+  /** endMonth を基準にした、共通資産の半年・1年の増減。月末残高がそろっていなければ null */
+  readonly trend: AssetTrendDto | null;
   /** endMonth までの月末残高（古い順） */
   readonly monthEnds: readonly MonthEndBalanceDto[];
   /** すべての残高記録（新しい順） */
@@ -245,6 +271,11 @@ export interface ReviewFactsDto {
     /** 過去の月の支出の中央値 */
     readonly typicalExpense: number | null;
     readonly typicalIncome: number | null;
+    /**
+     * 対象月の入金が「いつもの月」より目立って多いときの差額（臨時の入金を含む可能性の目安）。
+     * そうでなければ null。過去に保存したレビューには無い
+     */
+    readonly incomeAboveTypical?: number | null;
     /** 対象月の支出が、記録のある月の中で大きいほうから何番目か */
     readonly expenseRank: { readonly rank: number; readonly of: number } | null;
   };
@@ -282,7 +313,10 @@ export interface ReviewFactsDto {
     readonly monthEndTotal: number | null;
     /** 前月末からの増減 */
     readonly change: number | null;
-    /** 資産の増減 − 月間収支。記録していないお金の動きの目安 */
+    /**
+     * 資産の増減 −（入金 − 支出）。個人の現金払いとカードの引き落とし時期で生じる差で、記録の誤りを意味しない。
+     * AI には渡さない（単月の差額は読み解く対象にしない）。過去に保存したレビューとの互換のために残している
+     */
     readonly gapFromBalance: number | null;
     readonly accounts: readonly {
       readonly kind: AccountKind;
@@ -311,8 +345,10 @@ export interface MonthlyReviewDto {
 export interface MonthlyReviewStateDto {
   readonly month: string;
   readonly review: MonthlyReviewDto | null;
-  /** レビューを作ったあとに、記録やメモが変わった */
+  /** レビューを作ったあとに、記録やメモが変わった、または数字の前提（読み方）が新しくなった */
   readonly isStale: boolean;
+  /** 作り直せる理由。records: 記録やメモが変わった / premises: 記録は同じで、数字の前提だけが新しくなった */
+  readonly staleReason: "records" | "premises" | null;
   /** レビューを作れるだけの記録があるか */
   readonly canGenerate: boolean;
   /** まだそろっていない記録（そろえてから作るとより確かな内容になる） */
@@ -347,14 +383,22 @@ export interface PeriodSummaryDto {
   readonly expenseTotal: number | null;
   /** 支出を1日以上記録した月数 */
   readonly expenseMonths: number;
-  /** 収支の合計。収入・支出の両方がある月だけを足す */
+  /** 入金と支出の差の合計（参考値）。入金・支出の両方がある月だけを足す */
   readonly balanceTotal: number | null;
   /** 収支を出せた月数 */
   readonly balanceMonths: number;
-  /** 終わった月の収入の平均 */
+  /** 終わった月の入金の平均（臨時の入金を含む） */
   readonly averageIncome: number | null;
-  /** 終わった月の支出の平均 */
+  /** 平均の分母（入金を記録した、終わった月の数） */
+  readonly averageIncomeMonths: number;
+  /** 終わった月の入金の中央値（いつもの月）。3か月未満なら null */
+  readonly typicalIncome: number | null;
+  /** 終わった月の支出の平均（一時的な大きな支出を含む） */
   readonly averageExpense: number | null;
+  /** 平均の分母（支出を記録した、終わった月の数） */
+  readonly averageExpenseMonths: number;
+  /** 終わった月の支出の中央値（いつもの月）。3か月未満なら null */
+  readonly typicalExpense: number | null;
   /** 期間の資産の増減。期間の初め（前月末）と終わりの、合計がそろっている月末で比べる */
   readonly assets: {
     readonly startMonth: string;
@@ -362,6 +406,10 @@ export interface PeriodSummaryDto {
     readonly endMonth: string;
     readonly endTotal: number;
     readonly change: number;
+    /** startMonth 末から endMonth 末までの月数 */
+    readonly months: number;
+    /** 1か月あたりの増減（円に丸める） */
+    readonly changePerMonth: number;
   } | null;
 }
 

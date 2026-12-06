@@ -159,6 +159,7 @@ describe("HouseholdQueryBusImpl", () => {
       };
       const stale = await reviewOf({ ...withExpenses, findReview: async () => stored });
       expect(stale.isStale).toBe(true);
+      expect(stale.staleReason).toBe("records");
       expect(stale.review).toMatchObject({
         model: "gemini-4-carbon",
         generatedByName: "たろう",
@@ -167,12 +168,24 @@ describe("HouseholdQueryBusImpl", () => {
 
       // 同じ材料から作ったハッシュなら「最新」
       const { ReviewFactsService } = await import("./review-facts-service");
-      const { inputHash } = await new ReviewFactsService(withExpenses, clock).build("2026-11");
+      const { inputHash, olderPremisesHashes } = await new ReviewFactsService(
+        withExpenses,
+        clock,
+      ).build("2026-11");
       const fresh = await reviewOf({
         ...withExpenses,
         findReview: async () => ({ ...stored, inputHash }),
       });
       expect(fresh.isStale).toBe(false);
+      expect(fresh.staleReason).toBeNull();
+
+      // 記録は同じで、数字の前提を見直す前に作ったレビューは「前提が新しくなった」として作り直せる
+      const beforePremises = await reviewOf({
+        ...withExpenses,
+        findReview: async () => ({ ...stored, inputHash: olderPremisesHashes[0]! }),
+      });
+      expect(beforePremises.isStale).toBe(true);
+      expect(beforePremises.staleReason).toBe("premises");
     });
 
     test("未設定のときは generator が none になる", async () => {

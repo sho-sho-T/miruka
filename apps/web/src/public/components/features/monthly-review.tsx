@@ -402,18 +402,30 @@ export function keyFigures(facts: ReviewFactsDto): FigureRow[] {
     );
   } else {
     rows.push({
-      label: "収支",
+      label: "入金と支出の差（参考）",
       value: facts.totals.balance === null ? "—" : formatSignedYen(facts.totals.balance),
     });
   }
-  rows.push({
-    label: "共通資産（前月末から）",
-    value: facts.assets.change === null ? "—" : formatSignedYen(facts.assets.change),
-    hint:
-      facts.assets.monthEndTotal !== null
-        ? `月末 ${formatYen(facts.assets.monthEndTotal)}`
-        : undefined,
-  });
+  // 貯蓄の状況は単月ではなく中長期の動きで見るので、あれば1年・半年の増減を先に出す
+  const longTerm =
+    facts.assets.changeOverYear !== null
+      ? { label: "共通資産（1年前から）", change: facts.assets.changeOverYear }
+      : facts.assets.changeOverHalfYear !== null
+        ? { label: "共通資産（半年前から）", change: facts.assets.changeOverHalfYear }
+        : null;
+  const monthEndHint =
+    facts.assets.monthEndTotal !== null
+      ? `月末 ${formatYen(facts.assets.monthEndTotal)}`
+      : undefined;
+  rows.push(
+    longTerm
+      ? { label: longTerm.label, value: formatSignedYen(longTerm.change), hint: monthEndHint }
+      : {
+          label: "共通資産（前月末から）",
+          value: facts.assets.change === null ? "—" : formatSignedYen(facts.assets.change),
+          hint: monthEndHint,
+        },
+  );
   return rows;
 }
 
@@ -563,7 +575,9 @@ export function MonthlyReviewCard({ state }: { state: MonthlyReviewStateDto }) {
             {state.isStale && (
               <>
                 <Notice tone="info">
-                  このレビューを作ったあとに、記録やメモが変わりました。いまの内容で作り直せます。
+                  {state.staleReason === "premises"
+                    ? "このレビューは、数字の読み方（入金・支出・共通資産の前提）を見直す前に作られたものです。新しい読み方で作り直せます（いまのレビューは置き換わります）。"
+                    : "このレビューを作ったあとに、記録やメモが変わりました。いまの内容で作り直せます。"}
                   {reason && <span className={css({ display: "block", mt: "1" })}>{reason}</span>}
                 </Notice>
                 <div>

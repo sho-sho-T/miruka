@@ -21,7 +21,7 @@ type NavPath = "/" | "/expenses" | "/income" | "/assets" | "/report" | "/trends"
 const NAV_ITEMS: readonly { to: NavPath; label: string; icon: LucideIcon; mobile: boolean }[] = [
   { to: "/", label: "ホーム", icon: Home, mobile: true },
   { to: "/expenses", label: "支出", icon: Receipt, mobile: true },
-  { to: "/income", label: "収入", icon: Coins, mobile: true },
+  { to: "/income", label: "入金", icon: Coins, mobile: true },
   { to: "/assets", label: "資産", icon: PiggyBank, mobile: true },
   { to: "/report", label: "ふりかえり", icon: BookHeart, mobile: true },
   // スマホの下のメニューは5つまで。推移は上部バーと各画面のリンクから開く

@@ -3,6 +3,7 @@ import {
   dayOfWeek,
   formatYearMonthJa,
   type AssetOverviewDto,
+  type AssetTrendDto,
   type MonthDetailDto,
   type MonthEndBalanceDto,
 } from "@contracts/household-public";
@@ -505,7 +506,8 @@ function StepRow({ step, month }: { step: RecordStep; month: string }) {
 }
 
 /**
- * その月のようす。収入・支出・収支と、記録がどこまで揃っているか。
+ * その月のようす。入金・支出と「いつもの月」の支出、記録がどこまで揃っているか。
+ * 入金 − 支出は、範囲の違う数字の差なのでここには出さない（docs/DESIGN.md 10章）。
  * 「未入力」の一覧ではなく「次にすること」として見せる。
  */
 export function MonthGlance({
@@ -513,8 +515,11 @@ export function MonthGlance({
   monthEnd,
   pace,
   isCurrentMonth,
+  typicalExpense,
 }: {
   detail: MonthDetailDto;
+  /** ほかの終わった月の支出の中央値。月数が足りなければ null */
+  typicalExpense: number | null;
   monthEnd: MonthEndBalanceDto | undefined;
   pace: SpendingPace | null;
   isCurrentMonth: boolean;
@@ -539,36 +544,37 @@ export function MonthGlance({
       }
     >
       <div className={css({ display: "flex", flexDirection: "column", gap: "2" })}>
-        <CompareBar label="収入" value={s.income} max={max} color="var(--series-1)" />
+        <CompareBar label="入金" value={s.income} max={max} color="var(--series-1)" />
         <CompareBar label="支出" value={s.expense} max={max} color="var(--series-2)" />
       </div>
 
-      <div
-        className={css({
-          mt: "3",
-          pt: "3",
-          borderTop: "1px solid token(colors.border.subtle)",
-          display: "flex",
-          alignItems: "baseline",
-          flexWrap: "wrap",
-          columnGap: "3",
-          rowGap: "0.5",
-        })}
-      >
-        <span className={css({ fontSize: "sm", fontWeight: "bold", color: "text.secondary" })}>
-          収支
-        </span>
-        <span className={css({ fontSize: "2xl", fontWeight: "bold", lineHeight: "1.3" })}>
-          <Amount value={s.balance} signed emptyLabel="—" />
-        </span>
-        <span className={css({ fontSize: "xs", color: "text.tertiary", ml: "auto" })}>
-          {s.balance === null
-            ? "収入と支出がそろうと表示されます"
-            : prev.balance !== null
-              ? `${previousLabel}は ${formatSignedYen(prev.balance)}`
-              : ""}
-        </span>
-      </div>
+      {typicalExpense !== null && (
+        <div
+          data-testid="typical-expense"
+          className={css({
+            mt: "3",
+            pt: "3",
+            borderTop: "1px solid token(colors.border.subtle)",
+            display: "flex",
+            alignItems: "baseline",
+            flexWrap: "wrap",
+            columnGap: "3",
+            rowGap: "0.5",
+          })}
+        >
+          <span className={css({ fontSize: "sm", fontWeight: "bold", color: "text.secondary" })}>
+            いつもの月の支出
+          </span>
+          <span className={css({ fontSize: "lg", fontWeight: "bold", lineHeight: "1.3" })}>
+            <Amount value={typicalExpense} />
+          </span>
+          <span className={css({ fontSize: "xs", color: "text.tertiary", ml: "auto" })}>
+            {s.isClosed && s.expense !== null
+              ? `${monthLabel}は ${formatSignedYen(s.expense - typicalExpense)}`
+              : "ほかの月の真ん中の値"}
+          </span>
+        </div>
+      )}
 
       {(pace || (!isCurrentMonth && s.expense !== null && prev.expense !== null)) && (
         <p
@@ -671,15 +677,15 @@ const promptIcons: Record<TalkPromptKind, LucideIcon> = {
 /** ふたりで話すきっかけ。数字の変化を、責めない問いかけとして出す */
 export function TalkPrompts({
   detail,
-  monthEnd,
+  assetTrend,
   showEmpty,
 }: {
   detail: MonthDetailDto;
-  monthEnd: MonthEndBalanceDto | undefined;
+  assetTrend: AssetTrendDto | null;
   /** きっかけが無いときも、説明つきでカードを出す（ふりかえり画面用） */
   showEmpty?: boolean;
 }) {
-  const prompts = buildTalkPrompts(detail, monthEnd);
+  const prompts = buildTalkPrompts(detail, assetTrend);
   if (prompts.length === 0 && !showEmpty) return null;
   return (
     <Card
@@ -910,7 +916,7 @@ export function Welcome({ name }: { name: string }) {
       >
         <li>きょうの支出を1つ入れてみる（すぐ下から）</li>
         <li>共通口座の残高を2つ記録する</li>
-        <li>月が終わったら、カテゴリ別の合計と収入を写す</li>
+        <li>月が終わったら、カテゴリ別の合計と入金を写す</li>
       </ol>
     </Card>
   );

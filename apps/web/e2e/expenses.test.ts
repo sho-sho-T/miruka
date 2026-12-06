@@ -95,7 +95,7 @@ test("保存していない入力があるまま移動しようとすると、�
   await page
     .getByRole("navigation", { name: "メインメニュー" })
     .first()
-    .getByRole("link", { name: "収入" })
+    .getByRole("link", { name: "入金" })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("保存していない入力があります");
@@ -105,8 +105,8 @@ test("保存していない入力があるまま移動しようとすると、�
   await page
     .getByRole("navigation", { name: "メインメニュー" })
     .first()
-    .getByRole("link", { name: "収入" })
+    .getByRole("link", { name: "入金" })
     .click();
   await page.getByRole("dialog").getByRole("button", { name: "保存せずに移動" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "収入" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "入金" })).toBeVisible();
 });

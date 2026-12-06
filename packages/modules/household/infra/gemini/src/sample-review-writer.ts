@@ -40,11 +40,12 @@ export class SampleReviewWriter implements ReviewWriter {
         body: `いちばん支出が大きかった日は ${yen(topDay.amount)} でした。`,
       });
     }
-    if (facts.assets.change !== null) {
+    const assetChange = facts.assets.changeOverYear ?? facts.assets.changeOverHalfYear;
+    if (assetChange !== null) {
       observations.push({
         topic: "assets",
-        title: "共通資産の動き",
-        body: `共通資産は前月末から ${yen(Math.abs(facts.assets.change))} ${facts.assets.change >= 0 ? "増えました" : "減りました"}。`,
+        title: "共通資産の流れ",
+        body: `共通資産は${facts.assets.changeOverYear !== null ? "1年前" : "半年前"}から ${yen(Math.abs(assetChange))} ${assetChange >= 0 ? "増えました" : "減りました"}。`,
       });
     }
     if (observations.length === 0) {

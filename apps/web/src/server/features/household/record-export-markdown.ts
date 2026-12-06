@@ -1,6 +1,8 @@
 import {
   dayOfWeek,
   formatYearMonthJa,
+  renderAnalysisGuidelines,
+  renderPremises,
   type AccountKind,
   type MonthSummaryDto,
   type RecordExportDto,
@@ -56,7 +58,7 @@ function statusText(m: MonthSummaryDto, today: string): string {
   }
   if (m.status === "empty" && m.income === null) return "記録なし";
   const missing: string[] = [];
-  if (m.income === null) missing.push("収入がまだ");
+  if (m.income === null) missing.push("入金がまだ");
   if (m.dailyEnteredDays < m.daysInMonth) {
     missing.push(`日別 ${m.dailyEnteredDays}/${m.daysInMonth}日`);
   }
@@ -89,7 +91,8 @@ function periodTitle(data: RecordExportDto): string {
 
 /**
  * AI（ChatGPT・Claude など）に渡すための、期間の記録の Markdown。
- * 前提（数字の意味・未入力の扱い）を先に書き、数字はすべてアプリで計算したものを載せる。
+ * 前提（何をどの範囲・どの基準で記録しているか、数字の意味、未入力の扱い）を先に書き、
+ * 数字はすべてアプリで計算したものを載せる。前提の文面は画面・AI 家計レビューと共通（HOUSEHOLD_PREMISES）。
  */
 export function buildRecordExportMarkdown(data: RecordExportDto): string {
   const { summary, today } = data;
@@ -102,7 +105,7 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
     [
       `# 共通家計の記録（${periodTitle(data)}）`,
       "",
-      "夫婦2人の共通家計の記録です。共通口座への入金（収入）、日々の支出、カテゴリ別の支出、共通口座の月末残高、月ごとのメモをまとめています。",
+      "夫婦2人の共通家計の記録です。共通口座への入金、日々の支出、カテゴリ別の支出、共通口座の月末残高、月ごとのメモをまとめています。",
       "",
       `- 期間: ${periodTitle(data)}（${summary.monthCount}か月）`,
       `- 出力日: ${today}`,
@@ -111,16 +114,30 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
 
   sections.push(
     [
-      "## このデータの読み方",
+      "## このデータの前提（分析の前に必ず読んでください）",
+      "",
+      "入金・支出・共通資産は、集計の範囲も記録の基準も違います。数字どうしが一致しないのは、多くの場合この違いによるものです。",
+      "",
+      renderPremises(),
+      "",
+      "### 分析するときのお願い",
+      "",
+      renderAnalysisGuidelines(),
+    ].join("\n"),
+  );
+
+  sections.push(
+    [
+      "## 表の読み方",
       "",
       "- 金額の単位はすべて円",
-      "- 収入: 共通口座への入金の合計（月ごとに1つの金額で記録）",
+      "- 入金: 共通口座への入金の合計（月ごとに1つの金額で記録）",
       "- 支出: 日別に記録した支出の合計",
-      "- 収支: 収入 − 支出",
+      "- 入金と支出の差（参考）: 入金 − 支出。範囲の違う2つの数字の差なので、黒字・赤字や貯蓄額を表さない",
       "- カテゴリ別の支出は、日別の支出とは別に月ごとに記録している。2つの合計が合わない月は「差額」として示す",
       `- 「${EMPTY}」はまだ記録していないことを表す。「0」は 0 円だったことを表す`,
       `- 月末資産: ${accountLabels.join("と")}の、月末日の残高の合計。月末日の記録が無い月は「${EMPTY}」`,
-      "- 月平均は、終わった月だけで計算している",
+      "- 月平均と「いつもの月」は、終わった月だけで計算している。「いつもの月」は中央値（金額の順に並べた真ん中の値）で、臨時の入金や一時的な大きな支出に引っ張られにくい",
       ...(includesCurrentMonth
         ? [
             `- ${formatYearMonthJa(currentMonth)}は月の途中のため、${Number(today.slice(8, 10))}日までの記録`,
@@ -138,21 +155,43 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
         ["項目", "金額", "備考"],
         ["left", "right", "left"],
         [
-          ["収入の合計", yen(summary.incomeTotal), `記録のある${summary.incomeMonths}か月分`],
+          ["入金の合計", yen(summary.incomeTotal), `記録のある${summary.incomeMonths}か月分`],
           ["支出の合計", yen(summary.expenseTotal), `記録のある${summary.expenseMonths}か月分`],
           [
-            "収支の合計",
-            signedYen(summary.balanceTotal),
-            `収入と支出の両方がある${summary.balanceMonths}か月分`,
+            "月平均の入金",
+            yen(summary.averageIncome),
+            `終わった${summary.averageIncomeMonths}か月の平均（臨時の入金を含む）`,
           ],
-          ["月平均の収入", yen(summary.averageIncome), "終わった月の平均"],
-          ["月平均の支出", yen(summary.averageExpense), "終わった月の平均"],
           [
-            "月末資産の増減",
+            "いつもの月の入金",
+            yen(summary.typicalIncome),
+            summary.typicalIncome === null
+              ? "終わった月が3か月そろうと出る"
+              : `終わった${summary.averageIncomeMonths}か月の中央値`,
+          ],
+          [
+            "月平均の支出",
+            yen(summary.averageExpense),
+            `終わった${summary.averageExpenseMonths}か月の平均（一時的な大きな支出を含む）`,
+          ],
+          [
+            "いつもの月の支出",
+            yen(summary.typicalExpense),
+            summary.typicalExpense === null
+              ? "終わった月が3か月そろうと出る"
+              : `終わった${summary.averageExpenseMonths}か月の中央値`,
+          ],
+          [
+            "共通資産の増減",
             assets ? signedYen(assets.change) : EMPTY,
             assets
-              ? `${formatYearMonthJa(assets.startMonth)}末 ${yen(assets.startTotal)} → ${formatYearMonthJa(assets.endMonth)}末 ${yen(assets.endTotal)}`
+              ? `${formatYearMonthJa(assets.startMonth)}末 ${yen(assets.startTotal)} → ${formatYearMonthJa(assets.endMonth)}末 ${yen(assets.endTotal)}（${assets.months}か月・1か月あたり ${signedYen(assets.changePerMonth)}）。預金残高の増減で、カードの未引き落とし分は差し引いていない`
               : "比べられる月末残高がない",
+          ],
+          [
+            "入金と支出の差の合計（参考）",
+            signedYen(summary.balanceTotal),
+            `入金と支出の両方がある${summary.balanceMonths}か月分。共通資産の増減とは対象の期間も範囲も違うので、突き合わせない`,
           ],
         ],
       ),
@@ -161,10 +200,10 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
 
   sections.push(
     [
-      "## 月ごとの収支",
+      "## 月ごとの入金・支出・月末資産",
       "",
       table(
-        ["年月", "収入", "支出", "収支", "月末資産", "前月末から", "記録の状態"],
+        ["年月", "入金", "支出", "入金と支出の差（参考）", "月末資産", "前月末から", "記録の状態"],
         ["left", "right", "right", "right", "right", "right", "left"],
         data.months.map((m) => [
           formatYearMonthJa(m.summary.month),
@@ -176,6 +215,8 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
           statusText(m.summary, today),
         ]),
       ),
+      "",
+      "- 「前月末から」は単月の預金残高の動き。カードの引き落とし時期で振れるので、その月の貯蓄額としては読まない",
     ].join("\n"),
   );
 
@@ -192,6 +233,8 @@ export function buildRecordExportMarkdown(data: RecordExportDto): string {
           yen(m.monthEnd.total),
         ]),
       ),
+      "",
+      "- 口座ごとの増減には、2つの口座のあいだの移動が含まれる（貯蓄口座が増えた額は、貯蓄額ではない）",
     ].join("\n"),
   );
 

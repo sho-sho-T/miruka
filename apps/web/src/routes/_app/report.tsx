@@ -242,7 +242,7 @@ function ReportPage() {
             order: { base: 1, xl: 2 },
           })}
         >
-          <TalkPrompts detail={detail} monthEnd={assets.monthEnds.at(-1)} showEmpty />
+          <TalkPrompts detail={detail} assetTrend={assets.trend} showEmpty />
           <MemoEditor key={month} detail={detail} />
           <div className={css({ display: { base: "none", xl: "block" } })}>
             <ReviewHistory reviews={reviews} month={month} />

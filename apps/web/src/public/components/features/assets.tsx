@@ -66,6 +66,13 @@ export function AssetHero({
   const missing = latest.missingAccountIds.map((id) => accountName(accounts, id));
   const nothingYet = latest.records.every((r) => r.record === null);
   const change = assets.changeFromPreviousMonthEnd;
+  // 貯蓄の状況は、単月ではなく1年（無ければ半年）の動きで見せる
+  const trend = assets.trend;
+  const longTerm = trend?.year
+    ? { span: "1年", ...trend.year }
+    : trend?.halfYear
+      ? { span: "半年", ...trend.halfYear }
+      : null;
   const soft = css({ color: "rgba(255, 255, 255, 0.78)" });
   return (
     <section
@@ -222,6 +229,26 @@ export function AssetHero({
                   {formatSignedYen(change)}
                 </strong>
               </div>
+            )}
+            {trend && longTerm && (
+              <p
+                data-testid="asset-trend"
+                className={cx(
+                  soft,
+                  css({
+                    mt: "2",
+                    fontSize: "sm",
+                    lineHeight: "1.7",
+                    fontVariantNumeric: "tabular-nums",
+                  }),
+                )}
+              >
+                {formatYearMonthJa(trend.endMonth)}末までの{longTerm.span}で{" "}
+                <strong className={css({ color: "white" })}>
+                  {formatSignedYen(longTerm.change)}
+                </strong>
+                （1か月あたり {formatSignedYen(longTerm.changePerMonth)}）
+              </p>
             )}
             <ul
               className={css({
@@ -620,6 +647,7 @@ export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
       </div>
       <p className={css({ fontSize: "xs", color: "text.tertiary", mt: "2" })}>
         合計と前月末比は、2つの口座の月末残高がそろった月に表示されます。
+        前月末比は、カードの引き落とし時期によって月ごとに振れます（支出は買った日、残高は引き落としの日に動くため）。貯蓄の状況は、半年〜1年の動きで見るのがおすすめです。
       </p>
     </Card>
   );

@@ -48,7 +48,7 @@ export function IncomeEditor({ detail }: { detail: MonthDetailDto }) {
 
   const confirmDelete = () =>
     confirm({
-      title: "この月の収入を削除しますか？",
+      title: "この月の入金を削除しますか？",
       description: "金額を消して、まだ入力していない状態に戻します。",
       confirmLabel: "削除する",
       destructive: true,
@@ -57,7 +57,7 @@ export function IncomeEditor({ detail }: { detail: MonthDetailDto }) {
   const future = detail.month > detail.today.slice(0, 7);
 
   return (
-    <Card title={`${formatYearMonthJa(detail.month)}の収入`}>
+    <Card title={`${formatYearMonthJa(detail.month)}の入金`}>
       <form
         onSubmit={async (event) => {
           event.preventDefault();

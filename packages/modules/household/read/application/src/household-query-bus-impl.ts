@@ -8,6 +8,8 @@ import {
   firstDayOfMonth,
   lastDayOfMonth,
   monthRange,
+  assetTrend,
+  ASSET_TREND_MONTHS,
   todayInTokyo,
   type AssetOverviewDto,
   type CategoryDto,
@@ -153,15 +155,17 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
 
   private async getMonthlyReview({ month }: GetMonthlyReviewQuery): Promise<MonthlyReviewStateDto> {
     const now = this.clock().getTime();
-    const [{ facts, inputHash }, stored, inProgress, usedToday] = await Promise.all([
-      this.reviewFacts.build(month),
-      this.repository.findReview(month),
-      this.repository.hasRunningReviewGeneration(
-        month,
-        new Date(now - REVIEW_LOCK_SECONDS * 1000).toISOString(),
-      ),
-      this.repository.countReviewGenerationsSince(new Date(now - 86_400_000).toISOString()),
-    ]);
+    const [{ facts, inputHash, olderPremisesHashes }, stored, inProgress, usedToday] =
+      await Promise.all([
+        this.reviewFacts.build(month),
+        this.repository.findReview(month),
+        this.repository.hasRunningReviewGeneration(
+          month,
+          new Date(now - REVIEW_LOCK_SECONDS * 1000).toISOString(),
+        ),
+        this.repository.countReviewGenerationsSince(new Date(now - 86_400_000).toISOString()),
+      ]);
+    const isStale = stored !== null && stored.inputHash !== inputHash;
     return {
       month,
       review: stored
@@ -174,7 +178,12 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
             generatedByName: stored.generatedByName,
           }
         : null,
-      isStale: stored !== null && stored.inputHash !== inputHash,
+      isStale,
+      staleReason: !isStale
+        ? null
+        : olderPremisesHashes.includes(stored.inputHash)
+          ? "premises"
+          : "records",
       canGenerate: canGenerateReview(facts),
       missing: reviewMissingNotes(facts),
       generator: this.reviewGenerator,
@@ -288,6 +297,13 @@ export class HouseholdQueryBusImpl implements HouseholdQueryBus {
       latest,
       previousMonthEnd: previousMonthEnd!,
       changeFromPreviousMonthEnd,
+      trend: assetTrend(
+        computeMonthEndBalances({
+          months: monthRange(endMonth, ASSET_TREND_MONTHS),
+          accounts,
+          records: history,
+        }),
+      ),
       monthEnds: computeMonthEndBalances({
         months: monthRange(endMonth, months),
         accounts,

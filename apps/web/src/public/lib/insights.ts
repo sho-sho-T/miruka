@@ -1,5 +1,6 @@
 import type {
   AssetOverviewDto,
+  AssetTrendDto,
   CategoryBreakdownItemDto,
   DailyExpenseDto,
   MonthDetailDto,
@@ -111,7 +112,7 @@ export function buildRecordSteps(
     },
     {
       key: "income",
-      label: "収入（共通口座への入金）",
+      label: "入金（共通口座に入ったお金）",
       detail: summary.income === null ? "入金の合計を1つ入れるだけ" : formatYen(summary.income),
       done: summary.income !== null,
       later: false,
@@ -165,24 +166,32 @@ function diffOf(item: CategoryBreakdownItemDto): number | null {
  */
 export function buildTalkPrompts(
   detail: Pick<MonthDetailDto, "breakdown" | "memo" | "summary">,
-  monthEnd: MonthEndBalanceDto | undefined,
+  assetTrend: AssetTrendDto | null,
 ): TalkPrompt[] {
   const prompts: TalkPrompt[] = [];
 
-  if (monthEnd && monthEnd.change !== null && monthEnd.change !== 0) {
+  // 共通資産は単月ではなく半年（無ければ1年）の流れで話す。
+  // 単月の増減はカードの引き落とし時期で振れるので、意味づけをしない
+  const assets = assetTrend?.halfYear
+    ? { span: "この半年", change: assetTrend.halfYear.change }
+    : assetTrend?.year
+      ? { span: "この1年", change: assetTrend.year.change }
+      : null;
+
+  if (assets && assets.change !== 0) {
     prompts.push(
-      monthEnd.change > 0
+      assets.change > 0
         ? {
             key: "assets",
             kind: "assets-up",
-            title: `共通資産が ${formatYen(monthEnd.change)} 増えました`,
+            title: `共通資産は${assets.span}で ${formatYen(assets.change)} 増えました`,
             body: "ふたりの積み重ねです。次に叶えたいことを話してみませんか。",
           }
         : {
             key: "assets",
             kind: "assets-down",
-            title: `共通資産は ${formatYen(-monthEnd.change)} 減りました`,
-            body: "大きな支払いがあった月かもしれません。来月の見通しを一緒に確認しておくと安心です。",
+            title: `共通資産は${assets.span}で ${formatYen(-assets.change)} 減りました`,
+            body: "大きな出費が重なった時期かもしれません。これからの見通しを一緒に確認しておくと安心です。",
           },
     );
   }
@@ -305,7 +314,7 @@ export function recentActivity(
     items.push({
       key: "income",
       who: detail.income.updatedByName,
-      what: "収入",
+      what: "入金",
       at: detail.income.updatedAt,
     });
   }

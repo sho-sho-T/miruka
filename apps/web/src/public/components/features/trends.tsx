@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { ChartLine, ChevronRight, Copy, Download, Info } from "lucide-react";
 import { useState } from "react";
 
+import { PremisesNote } from "~/public/components/features/premises";
 import { Amount, Card, Stat } from "~/public/components/ui/household";
 import {
   chipButtonSelected,
@@ -18,6 +19,7 @@ import {
   secondaryButton,
 } from "~/public/components/ui/primitives";
 import { useToast } from "~/public/components/ui/toast";
+import { formatSignedYen } from "~/public/lib/format";
 import { PERIOD_PRESETS, type Period, type PeriodPreset } from "~/public/lib/period";
 import { householdKeys } from "~/public/lib/queries";
 import { css, cx } from "~/styled-system/css";
@@ -175,7 +177,19 @@ export function PeriodPicker({
   );
 }
 
-/** 期間のまとめ（合計・月平均・資産の増減） */
+function averageHint(months: number) {
+  return months === 0 ? "終わった月の記録がそろうと出ます" : `終わった${months}か月の平均`;
+}
+
+function typicalHint(months: number, typical: number | null) {
+  return typical === null ? "終わった月が3か月そろうと出ます" : `終わった${months}か月の真ん中の値`;
+}
+
+/**
+ * 期間のまとめ。支出の状況は支出から、貯蓄の状況は共通資産の増減から見る。
+ * 月平均は臨時の入金や一時的な大きな支出に引っ張られるので、「いつもの月」（中央値）を並べる。
+ * 入金と支出の差は、範囲の違う数字の差なので参考として小さく添える（docs/DESIGN.md 10章）。
+ */
 export function PeriodSummaryCard({ summary }: { summary: PeriodSummaryDto }) {
   const assets = summary.assets;
   return (
@@ -190,32 +204,53 @@ export function PeriodSummaryCard({ summary }: { summary: PeriodSummaryDto }) {
           gap: "4",
         })}
       >
-        <Stat label="収入の合計" hint={`${summary.incomeMonths}か月分`}>
-          <Amount value={summary.incomeTotal} emptyLabel="—" />
-        </Stat>
         <Stat label="支出の合計" hint={`${summary.expenseMonths}か月分`}>
           <Amount value={summary.expenseTotal} emptyLabel="—" />
         </Stat>
-        <Stat label="収支の合計" hint={`収入と支出がそろった${summary.balanceMonths}か月分`}>
-          <Amount value={summary.balanceTotal} signed emptyLabel="—" />
-        </Stat>
-        <Stat label="月平均の収入" hint="終わった月の平均">
-          <Amount value={summary.averageIncome} emptyLabel="—" />
-        </Stat>
-        <Stat label="月平均の支出" hint="終わった月の平均">
+        <Stat label="月平均の支出" hint={averageHint(summary.averageExpenseMonths)}>
           <Amount value={summary.averageExpense} emptyLabel="—" />
         </Stat>
         <Stat
-          label="資産の増減"
+          label="いつもの月の支出"
+          hint={typicalHint(summary.averageExpenseMonths, summary.typicalExpense)}
+        >
+          <Amount value={summary.typicalExpense} emptyLabel="—" />
+        </Stat>
+        <Stat label="入金の合計" hint={`${summary.incomeMonths}か月分`}>
+          <Amount value={summary.incomeTotal} emptyLabel="—" />
+        </Stat>
+        <Stat label="月平均の入金" hint={averageHint(summary.averageIncomeMonths)}>
+          <Amount value={summary.averageIncome} emptyLabel="—" />
+        </Stat>
+        <Stat
+          label="いつもの月の入金"
+          hint={typicalHint(summary.averageIncomeMonths, summary.typicalIncome)}
+        >
+          <Amount value={summary.typicalIncome} emptyLabel="—" />
+        </Stat>
+        <Stat
+          label="共通資産の増減"
           hint={
             assets
-              ? `${formatYearMonthJa(assets.startMonth)}末 → ${formatYearMonthJa(assets.endMonth)}末`
+              ? `${formatYearMonthJa(assets.startMonth)}末 → ${formatYearMonthJa(assets.endMonth)}末（${assets.months}か月）`
               : "月末残高が2か月分そろうと出ます"
           }
         >
           <Amount value={assets?.change ?? null} signed emptyLabel="—" />
         </Stat>
+        <Stat label="共通資産の増減（1か月あたり）" hint="預金残高の増減です">
+          <Amount value={assets?.changePerMonth ?? null} signed emptyLabel="—" />
+        </Stat>
       </div>
+      <p
+        data-testid="period-reference"
+        className={css({ fontSize: "xs", color: "text.tertiary", mt: "3", lineHeight: "1.7" })}
+      >
+        月平均には、臨時の入金や一時的な大きな支出も含まれます。
+        {summary.balanceTotal !== null &&
+          `参考: 入金と支出の差の合計は ${formatSignedYen(summary.balanceTotal)}（両方そろった${summary.balanceMonths}か月分）。入金は共通口座に入ったお金だけ、支出は個人の現金払いも含むので、黒字・赤字や貯蓄額を表すものではありません。`}
+      </p>
+      <PremisesNote className={css({ mt: "3" })} />
     </Card>
   );
 }
@@ -290,7 +325,7 @@ export function RecordExportCard({ period }: { period: Period }) {
       >
         <li>
           含まれるもの:
-          収入・支出（日別は全日）・カテゴリ別の支出・月末残高・期間のまとめ・月ごとのメモ
+          数字の前提・入金・支出（日別は全日）・カテゴリ別の支出・月末残高・期間のまとめ・月ごとのメモ
         </li>
       </ul>
       <p

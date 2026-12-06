@@ -23,12 +23,15 @@ function periodLabel(months: readonly MonthSummaryDto[]) {
   return `${formatYearMonthJa(months[0]!.month)}〜${formatYearMonthJa(months.at(-1)!.month)}`;
 }
 
-/** 月別の収入・支出（横に並べた棒） */
+/**
+ * 月別の入金・支出（横に並べた棒）。
+ * 入金 − 支出のグラフは置かない（範囲の違う数字の差で、マイナスが赤字に見えてしまうため。docs/DESIGN.md 10章）
+ */
 export function IncomeExpenseChart({
   months,
   height = 220,
   fixedWidth,
-  title: chartTitle = "収入と支出の推移",
+  title: chartTitle = "入金と支出の推移",
   action,
 }: {
   months: readonly MonthSummaryDto[];
@@ -44,12 +47,12 @@ export function IncomeExpenseChart({
       subtitle={periodLabel(months)}
       action={action}
       legend={[
-        { label: "収入", color: "var(--series-1)" },
+        { label: "入金", color: "var(--series-1)" },
         { label: "支出", color: "var(--series-2)" },
       ]}
       table={{
-        caption: "月別の収入・支出・収支",
-        columns: ["年月", "収入", "支出", "収支", "状態"],
+        caption: "月別の入金・支出",
+        columns: ["年月", "入金", "支出", "入金と支出の差（参考）", "状態"],
         rows: months.map((m) => [
           formatYearMonthJa(m.month),
           m.income === null ? "未入力" : formatYen(m.income),
@@ -60,12 +63,12 @@ export function IncomeExpenseChart({
       }}
     >
       <BarChart
-        ariaLabel="月別の収入と支出の棒グラフ"
+        ariaLabel="月別の入金と支出の棒グラフ"
         height={height}
         fixedWidth={fixedWidth}
         labelKeys={[]}
         series={[
-          { key: "income", label: "収入", color: "var(--series-1)" },
+          { key: "income", label: "入金", color: "var(--series-1)" },
           { key: "expense", label: "支出", color: "var(--series-2)" },
         ]}
         data={months.map((m, i) => ({
@@ -73,53 +76,6 @@ export function IncomeExpenseChart({
           label: labels[i]!,
           title: title(m),
           values: { income: m.income, expense: m.expense },
-        }))}
-      />
-    </ChartFrame>
-  );
-}
-
-/** 月別の収支（マイナスは基線の下に伸びる） */
-export function BalanceChart({
-  months,
-  height = 200,
-  action,
-}: {
-  months: readonly MonthSummaryDto[];
-  height?: number;
-  action?: React.ReactNode;
-}) {
-  const labels = axisLabels(months);
-  return (
-    <ChartFrame
-      title="収支の推移"
-      subtitle={`${periodLabel(months)}・収入 − 支出`}
-      action={action}
-      table={{
-        caption: "月別の収支",
-        columns: ["年月", "収支", "状態"],
-        rows: months.map((m) => [
-          formatYearMonthJa(m.month),
-          m.balance === null ? "—" : formatSignedYen(m.balance),
-          statusLabel(m),
-        ]),
-      }}
-    >
-      <BarChart
-        ariaLabel="月別の収支の棒グラフ"
-        height={height}
-        formatValue={formatSignedYen}
-        negativeColor="var(--series-negative)"
-        labelKeys={months
-          .filter((m) => m.balance !== null)
-          .slice(-1)
-          .map((m) => m.month)}
-        series={[{ key: "balance", label: "収支", color: "var(--series-1)" }]}
-        data={months.map((m, i) => ({
-          key: m.month,
-          label: labels[i]!,
-          title: title(m),
-          values: { balance: m.balance },
         }))}
       />
     </ChartFrame>

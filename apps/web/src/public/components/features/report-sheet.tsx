@@ -155,7 +155,7 @@ export const ReportSheet = forwardRef<
         </div>
       )}
 
-      <Section title="月間収支">
+      <Section title="入金と支出">
         <div
           className={css({ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "3mm" })}
         >
@@ -163,7 +163,7 @@ export const ReportSheet = forwardRef<
             { label: "共通口座への入金", value: yen(s.income) },
             { label: "月間支出合計（日別支出の合計）", value: yen(s.expense) },
             {
-              label: "月間収支",
+              label: "入金と支出の差（参考）",
               value: s.balance === null ? "—（未入力あり）" : formatSignedYen(s.balance),
             },
           ].map((item) => (
@@ -186,7 +186,11 @@ export const ReportSheet = forwardRef<
         </div>
         <p className={css({ fontSize: "8pt", color: "#555", mt: "1.5mm" })}>
           前月（{formatYearMonthJa(prev.month)}）: 入金 {yen(prev.income)} ／ 支出{" "}
-          {yen(prev.expense)} ／ 収支 {prev.balance === null ? "—" : formatSignedYen(prev.balance)}
+          {yen(prev.expense)} ／ 差（参考）{" "}
+          {prev.balance === null ? "—" : formatSignedYen(prev.balance)}
+        </p>
+        <p className={css({ fontSize: "7.5pt", color: "#555", mt: "1mm" })}>
+          入金は共通口座に入ったお金だけ、支出は個人の現金払いも含む共通の生活費（購入日で記録）。範囲が違うため、差は黒字・赤字や貯蓄額を表しません。
         </p>
       </Section>
 
@@ -319,6 +323,9 @@ export const ReportSheet = forwardRef<
               ? "—（月末残高が揃っていません）"
               : formatSignedYen(monthEnd.change)}
           </strong>
+          <span className={css({ fontSize: "7.5pt", color: "#555", ml: "2mm" })}>
+            預金残高の動き（カードの未引き落とし分は差し引いていません）。引き落とし時期で月ごとに振れます。
+          </span>
         </p>
       </Section>
 

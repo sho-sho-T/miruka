@@ -17,3 +17,7 @@ test-results/
 playwright-report/
 blob-report/
 .playwright-cli/
+
+# 銀行の入出金明細（実データ。コミットしない）
+/chochikuyoukouza.csv
+/daihyoukouza.csv

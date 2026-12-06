@@ -1,4 +1,9 @@
-import { addMonths, datesOfMonth, formatYearMonthJa } from "@contracts/household-public";
+import {
+  addMonths,
+  datesOfMonth,
+  formatYearMonthJa,
+  summarizePeriod,
+} from "@contracts/household-public";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -81,6 +86,12 @@ function HomePage() {
     date,
     value: dailyByDate.get(date) ?? null,
   }));
+  // 「いつもの月」は、見ている月を除いた終わった月の中央値
+  const { typicalExpense } = summarizePeriod({
+    months: trend.months.filter((m) => m.month !== month),
+    monthEnds: [],
+    today: detail.today,
+  });
   const pace = spendingPace(detail.dailyExpenses, previousDetail.dailyExpenses);
   const hasTrend = trend.months.some((m) => m.income !== null || m.expense !== null);
   const hasAssetTrend = assets.monthEnds.some((m) => m.total !== null);
@@ -130,6 +141,7 @@ function HomePage() {
               monthEnd={monthEnd}
               pace={pace}
               isCurrentMonth={isCurrentMonth}
+              typicalExpense={typicalExpense}
             />
             <ReviewTeaser month={month} reviews={reviews} isFinal={detail.summary.isFinal} />
           </div>
@@ -173,7 +185,7 @@ function HomePage() {
             </div>
           )}
           <div className={css({ order: { base: 4, lg: "initial" }, _empty: { display: "none" } })}>
-            <TalkPrompts detail={detail} monthEnd={monthEnd} />
+            <TalkPrompts detail={detail} assetTrend={assets.trend} />
           </div>
           <div className={css({ order: { base: 5, lg: "initial" } })}>
             <HomeMemo key={month} detail={detail} />

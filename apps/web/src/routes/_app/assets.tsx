@@ -9,6 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { AssetHero, BalanceForm, BalanceHistory } from "~/public/components/features/assets";
+import { PremisesNote } from "~/public/components/features/premises";
 import { TrendsLink } from "~/public/components/features/trends";
 import { PageHeader } from "~/public/components/ui/household";
 import { resolveMonth, validateMonthSearch } from "~/public/lib/month";
@@ -80,6 +81,7 @@ function AssetsContent({
         </div>
         <div className={css({ order: { base: 3, lg: "initial" } })}>
           <TrendsLink section="assets">資産の推移と月末残高を見る</TrendsLink>
+          <PremisesNote className={css({ mt: "2" })} />
         </div>
         <div className={css({ order: { base: 4, lg: "initial" } })}>
           <BalanceHistory

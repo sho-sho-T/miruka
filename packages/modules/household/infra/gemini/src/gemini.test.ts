@@ -119,12 +119,14 @@ describe("renderFacts / buildUserPrompt", () => {
   test("金額は画面と同じ表記で、ふだん / この月ならではを分けて渡す", () => {
     const text = renderFacts(facts);
     expect(text).toContain("# 2026年11月の家計の資料");
-    expect(text).toContain("入金 200,000円 / 支出 356,000円 / 収支 156,000円のマイナス");
+    expect(text).toContain("- この月: 入金 200,000円 / 支出 356,000円\n");
     expect(text).toContain("ふだんの支出の合計: 56,000円");
     expect(text).toContain("この月ならではの支出の合計: 300,000円（結婚式関連）");
     expect(text).toContain("3か月続けて増加");
     expect(text).toContain("11月14日(土) 300,000円（月の支出の84%）");
-    expect(text).toContain("前月末から: 150,000円 減った");
+    expect(text).toContain(
+      "前月末から: 150,000円 減った（単月の動きはカードの引き落とし時期で振れる",
+    );
     expect(text).toContain("<memo>\n結婚式の前撮り費用を支払った\n</memo>");
   });
 
@@ -141,7 +143,7 @@ describe("renderFacts / buildUserPrompt", () => {
       spending: null,
       daily: null,
     });
-    expect(text).toContain("入金 未入力 / 支出 未入力 / 収支 不明");
+    expect(text).toContain("- この月: 入金 未入力 / 支出 未入力\n");
     expect(text).toContain("「いつもより」という比較はしないこと");
   });
 
@@ -154,6 +156,58 @@ describe("renderFacts / buildUserPrompt", () => {
     expect(prompt).toContain("先月（2026年10月）のレビューの要点");
     expect(prompt).toContain("旅行はどうする？");
     expect(prompt).toContain("# 書き直しのお願い\n資料に無い数値がありました");
+  });
+
+  test("入金と支出の差・資産の増減との差額は、資料に載せない（赤字や記録漏れと読ませない）", () => {
+    // facts に入金と支出の差（balance）と資産の増減との差額（gapFromBalance）があっても、AI には渡さない
+    const text = renderFacts({ ...facts, assets: { ...facts.assets, gapFromBalance: 7_777 } });
+    expect(text).not.toMatch(/収支|マイナス|プラス|記録のずれ|7,777円/);
+    expect(text).not.toContain("156,000円");
+    expect(text).toContain("範囲が違うので差し引きしない");
+  });
+
+  test("共通資産は中長期の増減を先に出し、口座間の移動は貯蓄額ではないと添える", () => {
+    const text = renderFacts({
+      ...facts,
+      assets: { ...facts.assets, changeOverHalfYear: 240_000, changeOverYear: 600_000 },
+    });
+    expect(text.indexOf("半年前から: 240,000円 増えた")).toBeGreaterThan(-1);
+    expect(text.indexOf("1年前から: 600,000円 増えた")).toBeLessThan(text.indexOf("前月末から:"));
+    expect(text).toContain("貯蓄用の口座が増えた額は、貯蓄額ではない");
+    expect(text).toContain("カードのまだ引き落とされていない分は差し引いていない");
+    // 比べられる月末が無いときは、貯蓄が進んでいるかを言わせない
+    expect(
+      renderFacts({
+        ...facts,
+        assets: { ...facts.assets, changeOverHalfYear: null, changeOverYear: null },
+      }),
+    ).toContain("貯蓄が進んでいるかどうかは、まだ言えない");
+  });
+
+  test("いつもの月より目立って多い入金は、臨時の入金を含む可能性として伝える（断定させない）", () => {
+    const text = renderFacts({
+      ...facts,
+      history: { ...facts.history, incomeAboveTypical: 300_000 },
+    });
+    expect(text).toContain("いつもの月より 300,000円 多い（機械的な目安");
+    expect(text).toContain("毎月続く入金として扱わないこと");
+    expect(renderFacts(facts)).not.toContain("臨時の入金");
+  });
+
+  test("家計の記録の前提と、そこから守ることを指示している", () => {
+    for (const phrase of [
+      "個人の現金で払った共通の支出",
+      "購入した日で記録",
+      "赤字だと判断しない",
+      "記録漏れやデータの誤りだと判断しない",
+      "世帯全体の経済状況を断定しない",
+      "慢性的な使いすぎと混同しない",
+      "事実・そこからの推定・分からないことを区別",
+      "貯蓄額として扱わない",
+    ]) {
+      expect(SYSTEM_INSTRUCTION).toContain(phrase);
+    }
+    expect(SYSTEM_INSTRUCTION).not.toContain("月間収支と共通資産の動きの関係");
   });
 
   test("節約を強制しない・数値を計算しないことを指示している", () => {

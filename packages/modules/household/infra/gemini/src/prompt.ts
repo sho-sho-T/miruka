@@ -1,5 +1,7 @@
 import {
   formatYearMonthJa,
+  renderAnalysisGuidelines,
+  renderPremises,
   type ReviewCategoryFactDto,
   type ReviewFactsDto,
   type ReviewMonthTotalsDto,
@@ -23,15 +25,24 @@ export const SYSTEM_INSTRUCTION = `あなたは、夫婦ふたりの共通家計
 - メモに書かれたできごとと、数字の動きの対応
 - 数か月にわたる流れ（続けて増えている・減っている、前年の同じ月との違い、季節による動き）
 - 日々の使い方のリズム（特定の日への集中、週末と平日、月の前半と後半）
-- 月間収支と共通資産の動きの関係
+- 共通資産の半年〜1年の流れ（貯蓄の状況は、単月ではなくこの流れで見る）
 - 先月のレビューで挙げた話題の、その後
 
+# この家計の記録の前提（必ず踏まえる）
+入金・支出・共通資産は、集計の範囲も記録の基準も違います。数字どうしを無理に突き合わせず、それぞれの意味で読みます。
+${renderPremises()}
+
+# 前提から守ること
+${renderAnalysisGuidelines()}
+- 資料の「機械的な目安」（この月ならではの支出・臨時の入金を含む可能性）は、頻度や金額から機械的に付けたもの。事実として断定せず、メモと照らして使う。
+- 分かっていること（資料の数字・メモに書かれたこと）と、あなたの推定は、読んで区別できるように書く。推定は「〜かもしれません」とし、分からないことは問いかけにする。
+
 # 姿勢
-- 金額が大きいことだけを理由に、否定的に書かない。結婚式・家具や家電・旅行などは、ふたりが選んだお金の使いみちとして尊重する。
+- 金額が大きいことだけを理由に、否定的に書かない。大きな出費は、ふたりが選んだお金の使いみちとして尊重する。
 - 節約を勧めない。「減らしましょう」「見直しましょう」「抑えましょう」「使いすぎ」「無駄」「浪費」「我慢」「赤字」のような言葉は使わない。お金の使い方の良し悪しを決めるのは夫婦であり、あなたではない。
 - 採点や評価をしない。伝えるのは、観察と問いかけ。
 - 誰が使ったかは資料に無い。どちらか一方の行動を示唆しない。
-- 不安をあおらない。資産が減った月も、何があったかを落ち着いて書く。
+- 不安をあおらない。資産が減った月も、引き落としの時期で動いただけかもしれないことを踏まえ、落ち着いて書く。
 
 # 事実の扱い（最重要）
 - 金額と割合は、資料に書かれている値だけを使う。自分で計算しない（足し算・引き算・割合・倍率・平均を新しく求めない）。
@@ -104,13 +115,7 @@ function changeYen(value: number | null): string {
 }
 
 function totalsLine(t: ReviewMonthTotalsDto): string {
-  const balance =
-    t.balance === null
-      ? "不明"
-      : t.balance >= 0
-        ? `${formatter.format(t.balance)}円のプラス`
-        : `${formatter.format(-t.balance)}円のマイナス`;
-  return `入金 ${yen(t.income)} / 支出 ${yen(t.expense)} / 収支 ${balance}`;
+  return `入金 ${yen(t.income)} / 支出 ${yen(t.expense)}`;
 }
 
 const kindLabels = {
@@ -168,7 +173,9 @@ export function renderFacts(facts: ReviewFactsDto): string {
     );
   }
 
-  section("この月の収支（支出は日別支出の合計）");
+  section(
+    "この月の入金と支出（入金は共通口座に入ったお金、支出は個人の現金払いも含む共通の生活費。範囲が違うので差し引きしない）",
+  );
   lines.push(
     `- この月: ${totalsLine(facts.totals)}`,
     `- 前月（${formatYearMonthJa(facts.previousMonth.month)}）: ${totalsLine(facts.previousMonth)}`,
@@ -184,6 +191,11 @@ export function renderFacts(facts: ReviewFactsDto): string {
   if (facts.history.typicalIncome !== null) {
     lines.push(`- いつもの月の入金: ${yen(facts.history.typicalIncome)}`);
   }
+  if (facts.history.incomeAboveTypical) {
+    lines.push(
+      `- この月の入金は、いつもの月より ${yen(facts.history.incomeAboveTypical)} 多い（機械的な目安: ボーナスからの追加やお祝い金など、臨時の入金を含む可能性がある。毎月続く入金として扱わないこと。理由はメモにあれば使い、無ければ断定しない）`,
+    );
+  }
   if (facts.history.expenseRank) {
     lines.push(
       `- この月の支出は、記録のある${facts.history.expenseRank.of}か月の中で大きいほうから${facts.history.expenseRank.rank}番目`,
@@ -194,7 +206,7 @@ export function renderFacts(facts: ReviewFactsDto): string {
   if (facts.spending) {
     const s = facts.spending;
     lines.push(
-      `（過去${s.basisMonths}か月のカテゴリ別の記録から、ほぼ毎月あるカテゴリを「ふだん」、ある月のほうが少ないカテゴリを「この月ならでは」と機械的に分けたもの）`,
+      `（機械的な目安: 過去${s.basisMonths}か月のカテゴリ別の記録から、ほぼ毎月あるカテゴリを「ふだん」、ある月のほうが少ないカテゴリを「この月ならでは」と頻度だけで分けたもの。一時的な支出かどうかはこれだけで断定せず、メモと照らすこと。「ふだん」の側にも一時的な大きな買い物が含まれることがある）`,
       `- ふだんの支出の合計: ${yen(s.everydayTotal)}`,
     );
     if (s.everydayTypical !== null) {
@@ -239,21 +251,29 @@ export function renderFacts(facts: ReviewFactsDto): string {
     lines.push("- 記録なし");
   }
 
-  section("共通資産（2つの共通口座の月末残高）");
+  section(
+    "共通資産（2つの共通口座の月末の預金残高。カードのまだ引き落とされていない分は差し引いていない）",
+  );
   const a = facts.assets;
-  lines.push(`- 月末の合計: ${yen(a.monthEndTotal)}`, `- 前月末から: ${changeYen(a.change)}`);
+  lines.push(`- 月末の合計: ${yen(a.monthEndTotal)}`);
+  if (a.changeOverHalfYear !== null) lines.push(`- 半年前から: ${changeYen(a.changeOverHalfYear)}`);
+  if (a.changeOverYear !== null) lines.push(`- 1年前から: ${changeYen(a.changeOverYear)}`);
+  if (a.changeOverHalfYear === null && a.changeOverYear === null) {
+    lines.push(
+      "- 半年前・1年前と比べられる月末残高がまだ無い（貯蓄が進んでいるかどうかは、まだ言えない）",
+    );
+  }
+  lines.push(
+    `- 前月末から: ${changeYen(a.change)}（単月の動きはカードの引き落とし時期で振れる。この月の貯蓄額としては扱わないこと）`,
+  );
   for (const account of a.accounts) {
     lines.push(
       `- ${account.kind === "main" ? "ふだん使いの口座" : "貯蓄用の口座"}: ${yen(account.monthEnd)}（前月末から ${changeYen(account.change)}）`,
     );
   }
-  if (a.changeOverHalfYear !== null) lines.push(`- 半年前から: ${changeYen(a.changeOverHalfYear)}`);
-  if (a.changeOverYear !== null) lines.push(`- 1年前から: ${changeYen(a.changeOverYear)}`);
-  if (a.gapFromBalance !== null && a.gapFromBalance !== 0) {
-    lines.push(
-      `- 資産の増減と月間収支の差: ${yen(Math.abs(a.gapFromBalance))}（資産の動きのほうが${a.gapFromBalance > 0 ? "大きい" : "小さい"}。共通口座の外とのお金の移動や、記録のずれの可能性がある。理由は断定しないこと）`,
-    );
-  }
+  lines.push(
+    "- 口座ごとの増減には、2つの口座のあいだの移動が含まれる（貯蓄用の口座が増えた額は、貯蓄額ではない）",
+  );
 
   section("過去の月（古い順）");
   if (facts.history.months.length === 0) lines.push("- 記録なし（この月が最初の記録）");

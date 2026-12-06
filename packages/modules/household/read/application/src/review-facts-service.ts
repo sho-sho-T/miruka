@@ -1,6 +1,7 @@
 import {
   firstDayOfMonth,
   lastDayOfMonth,
+  PREMISES_VERSION,
   todayInTokyo,
   type ReviewFactsDto,
 } from "@contracts/household-public";
@@ -15,6 +16,11 @@ export interface ReviewFactsResult {
   readonly facts: ReviewFactsDto;
   /** 材料（記録・メモ）のハッシュ */
   readonly inputHash: string;
+  /**
+   * 記録だけのハッシュ（前提の版ごと。新しい版から 0 = 前提の導入前まで）。
+   * 保存済みのレビューのハッシュがこのどれかと同じなら、記録は変わっておらず、前提だけが新しくなっている
+   */
+  readonly olderPremisesHashes: readonly string[];
 }
 
 /**
@@ -60,6 +66,12 @@ export class ReviewFactsService {
       memos,
       balances,
     };
-    return { facts: buildReviewFacts(material), inputHash: hashReviewMaterial(material) };
+    return {
+      facts: buildReviewFacts(material),
+      inputHash: hashReviewMaterial(material),
+      olderPremisesHashes: Array.from({ length: PREMISES_VERSION }, (_, version) =>
+        hashReviewMaterial(material, version),
+      ),
+    };
   }
 }

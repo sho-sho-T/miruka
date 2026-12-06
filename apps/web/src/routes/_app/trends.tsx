@@ -8,7 +8,7 @@ import {
   MonthEndTable,
 } from "~/public/components/features/assets";
 import { CategoryTrendCard } from "~/public/components/features/category-trend";
-import { BalanceChart, IncomeExpenseChart } from "~/public/components/features/trend-charts";
+import { IncomeExpenseChart } from "~/public/components/features/trend-charts";
 import {
   PeriodPicker,
   PeriodSummaryCard,
@@ -98,19 +98,9 @@ function TrendsPage() {
           }
         />
         <PeriodSummaryCard summary={summary} />
-        <div
-          id="income"
-          className={css({
-            display: "grid",
-            gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 1fr) minmax(0, 1fr)" },
-            gap: "4",
-          })}
-        >
+        <div id="income">
           <Card className={anchor}>
             <IncomeExpenseChart months={trend.months} />
-          </Card>
-          <Card>
-            <BalanceChart months={trend.months} />
           </Card>
         </div>
         <div id="category" className={anchor}>

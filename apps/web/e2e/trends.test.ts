@@ -19,6 +19,23 @@ test("期間を選ぶと URL に残り、指定ではいつからいつまでか
   await expect(page.getByRole("heading", { name: "この期間のまとめ" })).toBeVisible();
 });
 
+test("入金と支出の差は主役にせず、数字の見かたを開いて確かめられる", async ({ page }) => {
+  await open(page, "/trends");
+  const summary = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "この期間のまとめ" }) });
+  await expect(summary.getByText("いつもの月の支出")).toBeVisible();
+  await expect(summary.getByText("共通資産の増減（1か月あたり）")).toBeVisible();
+  // 「収支」という指標やグラフは置かない（マイナスが赤字に見えるため）
+  await expect(page.getByText("収支")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "入金と支出の推移" })).toBeVisible();
+
+  const note = summary.getByTestId("premises-note");
+  await note.getByText("数字の見かた").click();
+  await expect(note).toContainText("個人の現金で払った共通の支出");
+  await expect(note).toContainText("差がマイナスでも赤字とは限らず");
+});
+
 test("カテゴリを選んで、選んだ期間の支出の推移を見られる", async ({ page }) => {
   await open(page, "/expenses?month=2023-03&tab=category");
   const food = randomAmount();
@@ -86,7 +103,10 @@ test("ふりかえりから書き出しへ移り、渡す前に中身を確認�
     /\/api\/export\/records\?from=\d{4}-\d{2}&to=\d{4}-\d{2}&download=1/,
   );
   await card.getByText("中身を確認する").click();
-  await expect(card.getByTestId("record-export-preview")).toContainText("## このデータの読み方");
+  await expect(card.getByTestId("record-export-preview")).toContainText(
+    "## このデータの前提（分析の前に必ず読んでください）",
+  );
+  await expect(card.getByTestId("record-export-preview")).toContainText("赤字だと判断しない");
 
   const downloadPromise = page.waitForEvent("download");
   await card.getByRole("link", { name: "ファイルを保存（.md）" }).click();

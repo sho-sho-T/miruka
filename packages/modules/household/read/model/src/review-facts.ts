@@ -3,7 +3,9 @@ import {
   dayOfWeek,
   daysInMonth,
   isMonthClosed,
+  median,
   monthRange,
+  PREMISES_VERSION,
   type AccountDto,
   type BalancePointDto,
   type CategoryDto,
@@ -25,6 +27,8 @@ const MIN_BASIS_MONTHS = 3;
 const EVERYDAY_RATIO = 0.6;
 const MIN_STREAK_MONTHS = 3;
 const TOP_DAYS = 3;
+/** 入金が「いつもの月」のこの倍率以上なら、臨時の入金を含む可能性があるとみなす */
+const INCOME_ABOVE_TYPICAL_RATIO = 1.2;
 const MEMO_MAX_CHARS = 2000;
 const PAST_MEMO_MAX_CHARS = 300;
 const PAST_MEMO_COUNT = 6;
@@ -63,13 +67,7 @@ function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-/** 中央値（偶数個のときは中央2つの平均を円に丸める）。外れ値（大きな買い物の月）に引っ張られない */
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = values.toSorted((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
-}
+export { median };
 
 function percent(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
@@ -299,6 +297,14 @@ export function buildReviewFacts(material: ReviewMaterial): ReviewFactsDto {
 
   const memoOf = new Map(material.memos.map((m) => [m.month, m.body]));
   const allExpenses = totals.expense !== null ? [...pastExpenses, totals.expense] : [];
+  const typicalIncome = pastIncomes.length >= 2 ? median(pastIncomes) : null;
+  const incomeAboveTypical =
+    totals.income !== null &&
+    typicalIncome !== null &&
+    typicalIncome > 0 &&
+    totals.income >= typicalIncome * INCOME_ABOVE_TYPICAL_RATIO
+      ? totals.income - typicalIncome
+      : null;
 
   return {
     month,
@@ -318,7 +324,8 @@ export function buildReviewFacts(material: ReviewMaterial): ReviewFactsDto {
     history: {
       months: history,
       typicalExpense: pastExpenses.length >= 2 ? median(pastExpenses) : null,
-      typicalIncome: pastIncomes.length >= 2 ? median(pastIncomes) : null,
+      typicalIncome,
+      incomeAboveTypical,
       expenseRank:
         totals.expense !== null && pastExpenses.length >= 2
           ? {
@@ -381,8 +388,15 @@ function byKey(a: string, b: string): number {
  * 材料のハッシュ。レビューを作ったあとに記録やメモが変わったかを判定する。
  * 計算済みの事実ではなく元の記録から作るので、集計方法を変えても過去のレビューが「古い」扱いにならない。
  * 改ざん検知ではなく変更検知が目的のため、暗号学的ハッシュは使わない（cyrb53）。
+ *
+ * 数字の前提の版（PREMISES_VERSION）も含める。前提が新しくなったら、記録が同じでも作り直せるようにするため。
+ * premisesVersion に 0 を渡すと、前提の版を含めない（前提を導入する前の）ハッシュになる。
+ * 「記録は変わっていないが、前提だけが新しくなった」ことの判定に使う。
  */
-export function hashReviewMaterial(material: ReviewMaterial): string {
+export function hashReviewMaterial(
+  material: ReviewMaterial,
+  premisesVersion: number = PREMISES_VERSION,
+): string {
   const window = new Set(reviewWindow(material.month));
   const monthEnds = computeMonthEndBalances({
     months: [...window],
@@ -416,6 +430,7 @@ export function hashReviewMaterial(material: ReviewMaterial): string {
       .map((m) => `${m.month}:${m.body}`)
       .toSorted(),
     monthEnds: monthEnds.map((m) => [m.month, m.balances.map((b) => b.amount)]),
+    ...(premisesVersion > 0 ? { premises: premisesVersion } : {}),
   });
   return cyrb53(canonical);
 }
