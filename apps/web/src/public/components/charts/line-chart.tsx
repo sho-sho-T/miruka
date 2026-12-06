@@ -101,7 +101,7 @@ export function LineChart({
         ))}
         {labels.map((label, i) =>
           shownLabels.has(i) ? (
-            <g key={label}>
+            <g key={i}>
               <text
                 x={x(i)}
                 y={height - 6 - (groups ? GROUP_ROW : 0)}
@@ -204,7 +204,7 @@ export function LineChart({
           const half = count <= 1 ? plotW / 2 : plotW / (count - 1) / 2;
           return (
             <rect
-              key={label}
+              key={i}
               x={x(i) - half}
               y={MARGIN.top}
               width={half * 2}
