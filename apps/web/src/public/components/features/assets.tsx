@@ -632,7 +632,11 @@ export function MonthEndTable({ assets }: { assets: AssetOverviewDto }) {
                   {row.change === null ? (
                     <span className={css({ color: "text.tertiary" })}>—</span>
                   ) : (
-                    <Amount value={row.change} signed />
+                    <Amount
+                      value={row.change}
+                      signed
+                      className={row.change > 0 ? css({ color: "success.text" }) : undefined}
+                    />
                   )}
                 </td>
                 {row.balances.map((b) => (
@@ -657,80 +661,69 @@ function monthLabels(monthEnds: readonly MonthEndBalanceDto[]) {
   return monthEnds.map((m, i) => formatMonthAxis(m.month, i === 0 || m.month.endsWith("-01")));
 }
 
+const ACCOUNT_COLORS = { main: "var(--series-1)", savings: "var(--series-3)" } as const;
+
+/**
+ * 共通資産（月末の合計）の推移。showAccounts で口座ごとの線も同じグラフに重ねる。
+ * 口座別に分けると表とグラフが3つに散らばり、合計との関係が追いにくいため1枚にまとめる
+ */
 export function AssetTotalChart({
   assets,
   action,
   height = 200,
+  showAccounts = false,
 }: {
   assets: AssetOverviewDto;
   action?: React.ReactNode;
   height?: number;
+  showAccounts?: boolean;
 }) {
   const months = assets.monthEnds;
+  const accounts = showAccounts ? assets.accounts : [];
+  const accountValues = accounts.map((account) =>
+    months.map((m) => m.balances.find((b) => b.accountId === account.id)?.amount ?? null),
+  );
+  const series = [
+    {
+      key: "total",
+      label: "共通資産合計",
+      color: "var(--series-7)",
+      values: months.map((m) => m.total),
+    },
+    ...accounts.map((account, i) => ({
+      key: account.id,
+      label: kindLabel(account),
+      color: ACCOUNT_COLORS[account.kind],
+      values: accountValues[i]!,
+    })),
+  ];
+  const yen = (value: number | null, empty: string) => (value === null ? empty : formatYen(value));
   return (
     <ChartFrame
       title="共通資産の推移"
-      subtitle={`${formatYearMonthJa(months[0]!.month)}〜${formatYearMonthJa(months.at(-1)!.month)}・月末の合計`}
+      subtitle={`${formatYearMonthJa(months[0]!.month)}〜${formatYearMonthJa(months.at(-1)!.month)}・月末${showAccounts ? "の合計と口座ごとの残高" : "の合計"}`}
       action={action}
+      legend={series.map((s) => ({ label: s.label, color: s.color, shape: "line" }))}
       table={{
-        caption: "共通資産合計の月末残高",
-        columns: ["月末", "合計"],
-        rows: months.map((m) => [
+        caption: showAccounts ? "共通資産合計と口座ごとの月末残高" : "共通資産合計の月末残高",
+        columns: ["月末", "合計", ...accounts.map(kindLabel)],
+        rows: months.map((m, i) => [
           formatYearMonthJa(m.month),
-          m.total === null ? "—" : formatYen(m.total),
+          yen(m.total, "—"),
+          ...accountValues.map((values) => yen(values[i]!, "未登録")),
         ]),
       }}
     >
       <LineChart
-        ariaLabel="共通資産合計の推移の折れ線グラフ"
+        ariaLabel={
+          showAccounts
+            ? "共通資産合計と口座ごとの残高の推移の折れ線グラフ"
+            : "共通資産合計の推移の折れ線グラフ"
+        }
         height={height}
         labels={monthLabels(months)}
         titles={months.map((m) => `${formatYearMonthJa(m.month)}末`)}
-        series={[
-          {
-            key: "total",
-            label: "共通資産合計",
-            color: "var(--series-7)",
-            values: months.map((m) => m.total),
-          },
-        ]}
-      />
-    </ChartFrame>
-  );
-}
-
-export function AccountBalanceChart({
-  assets,
-  account,
-  color,
-}: {
-  assets: AssetOverviewDto;
-  account: AccountDto;
-  color: string;
-}) {
-  const months = assets.monthEnds;
-  const values = months.map(
-    (m) => m.balances.find((b) => b.accountId === account.id)?.amount ?? null,
-  );
-  return (
-    <ChartFrame
-      title={`${kindLabel(account)}（月末）`}
-      subtitle={account.name}
-      table={{
-        caption: `${account.name}の月末残高`,
-        columns: ["月末", "残高"],
-        rows: months.map((m, i) => [
-          formatYearMonthJa(m.month),
-          values[i] === null ? "未登録" : formatYen(values[i]!),
-        ]),
-      }}
-    >
-      <LineChart
-        ariaLabel={`${account.name}の残高推移の折れ線グラフ`}
-        height={180}
-        labels={monthLabels(months)}
-        titles={months.map((m) => `${formatYearMonthJa(m.month)}末`)}
-        series={[{ key: account.id, label: account.name, color, values }]}
+        series={series}
       />
     </ChartFrame>
   );

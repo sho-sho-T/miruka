@@ -2,11 +2,7 @@ import { currentYearMonth, monthsBetween, summarizePeriod } from "@contracts/hou
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import {
-  AccountBalanceChart,
-  AssetTotalChart,
-  MonthEndTable,
-} from "~/public/components/features/assets";
+import { AssetTotalChart, MonthEndTable } from "~/public/components/features/assets";
 import { CategoryTrendCard } from "~/public/components/features/category-trend";
 import { IncomeExpenseChart } from "~/public/components/features/trend-charts";
 import {
@@ -66,7 +62,6 @@ function TrendsPage() {
     today: assets.today,
   });
   const hasMonthEnds = assets.monthEnds.some((m) => m.balances.some((b) => b.amount !== null));
-  const [main, savings] = assets.accounts;
 
   return (
     <>
@@ -108,33 +103,9 @@ function TrendsPage() {
         </div>
         <div id="assets" className={css({ display: "flex", flexDirection: "column", gap: "4" })}>
           {hasMonthEnds ? (
-            <>
-              <Card className={anchor}>
-                <AssetTotalChart assets={assets} />
-              </Card>
-              <div
-                className={css({
-                  display: "grid",
-                  gridTemplateColumns: { base: "minmax(0, 1fr)", md: "1fr 1fr" },
-                  gap: "4",
-                })}
-              >
-                {main && (
-                  <Card>
-                    <AccountBalanceChart assets={assets} account={main} color="var(--series-1)" />
-                  </Card>
-                )}
-                {savings && (
-                  <Card>
-                    <AccountBalanceChart
-                      assets={assets}
-                      account={savings}
-                      color="var(--series-3)"
-                    />
-                  </Card>
-                )}
-              </div>
-            </>
+            <Card className={anchor}>
+              <AssetTotalChart assets={assets} showAccounts height={240} />
+            </Card>
           ) : null}
           <div className={hasMonthEnds ? undefined : anchor}>
             <MonthEndTable assets={assets} />
