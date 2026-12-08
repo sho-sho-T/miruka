@@ -4,7 +4,7 @@ tags: [ai, llm, design, household, d1, drizzle]
 title: AI に家計の文章を書かせるときは、数字をアプリで計算して出力を検証する / 二重実行は部分一意インデックスで防ぐ
 created_at: 2026-12-04T00:00:00+09:00
 updated_at: 2026-12-04T00:00:00+09:00
-related_to: [16, 29]
+related_to: [16, 29, 33]
 ---
 
 # AI 家計レビューの設計判断

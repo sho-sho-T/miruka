@@ -4,7 +4,7 @@ tags: [design, household, ai, llm, metrics]
 title: 範囲や基準の違う数字を引き算した指標は主役にしない / 前提は1か所に書いて画面・AI・書き出しで共用する
 created_at: 2026-12-06T00:00:00+09:00
 updated_at: 2026-12-06T00:00:00+09:00
-related_to: [30]
+related_to: [30, 33]
 ---
 
 # 指標の意味づけの設計判断

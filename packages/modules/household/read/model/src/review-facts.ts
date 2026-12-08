@@ -266,6 +266,9 @@ export function buildReviewFacts(material: ReviewMaterial): ReviewFactsDto {
       weekday: dayGroup(days.filter((d) => !isWeekend(d.date)).map((d) => d.amount)),
       firstHalfTotal: half(1, 15),
       secondHalfTotal: half(16, 31),
+      days: days
+        .map((d) => ({ date: d.date, amount: d.amount }))
+        .toSorted((a, b) => byKey(a.date, b.date)),
     };
   }
 

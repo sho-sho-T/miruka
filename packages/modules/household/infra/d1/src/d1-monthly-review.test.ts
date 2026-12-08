@@ -106,7 +106,15 @@ describe("AI 家計レビュー（D1）", () => {
       await queries.execute({ queryType: HouseholdQueryType.ListMonthlyReviews }, taro)
     )._unsafeUnwrap();
     expect(index).toEqual([
-      { month: "2026-12", headline: "最初の見出し", generatedAt: "2027-01-10T03:00:00.000Z" },
+      {
+        month: "2026-12",
+        headline: "最初の見出し",
+        generatedAt: "2027-01-10T03:00:00.000Z",
+        // 過去の記録が3か月未満なので、ふだん / ならではには分けられない
+        expense: 1200,
+        everydayTotal: null,
+        occasionalTotal: null,
+      },
     ]);
   });
 

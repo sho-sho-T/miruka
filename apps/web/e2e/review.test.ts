@@ -36,6 +36,8 @@ test("AIレビューを作ると保存され、記録が変わるまで作り直
   ).toBeVisible();
   await expect(page.getByTestId("review-headline")).toHaveText("2024年3月のふりかえり（サンプル）");
   await expect(page.getByTestId("review-body")).toContainText(yen(amount));
+  // 見出しの下に、元にした数字からアプリが描いた帯が出る
+  await expect(page.getByTestId("review-glance")).toContainText(yen(amount));
 
   // 記録が変わっていない間は、作るボタンを出さない
   await expect(create).toHaveCount(0);

@@ -184,6 +184,9 @@ export class D1HouseholdReadRepository implements HouseholdReadRepository {
         month: t.yearMonth,
         headline: sql<string>`json_extract(${t.content}, '$.headline')`,
         generatedAt: t.updatedAt,
+        expense: sql<number | null>`json_extract(${t.facts}, '$.totals.expense')`,
+        everydayTotal: sql<number | null>`json_extract(${t.facts}, '$.spending.everydayTotal')`,
+        occasionalTotal: sql<number | null>`json_extract(${t.facts}, '$.spending.occasionalTotal')`,
       })
       .from(t)
       .orderBy(desc(t.yearMonth));

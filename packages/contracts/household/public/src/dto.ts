@@ -308,6 +308,11 @@ export interface ReviewFactsDto {
     readonly firstHalfTotal: number;
     /** 16日〜月末の合計 */
     readonly secondHalfTotal: number;
+    /**
+     * 記録のある日の支出（日付順）。画面の図に使い、AI の資料には載せない。
+     * 過去に保存したレビューには無い
+     */
+    readonly days?: readonly { readonly date: string; readonly amount: number }[];
   } | null;
   readonly assets: {
     readonly monthEndTotal: number | null;
@@ -364,6 +369,13 @@ export interface MonthlyReviewIndexItemDto {
   readonly month: string;
   readonly headline: string;
   readonly generatedAt: string;
+  /**
+   * 一覧に添える小さな図のための数字（レビューを作ったときの事実から）。
+   * ふだん / ならではに分けられた月は、その2つ（カテゴリ別の合計）を使い、分けられなかった月は支出の合計だけを使う
+   */
+  readonly expense: number | null;
+  readonly everydayTotal: number | null;
+  readonly occasionalTotal: number | null;
 }
 
 // ---------------------------------------------------------------------------

@@ -33,6 +33,16 @@ import { formatDateTime, formatSignedYen, formatYen } from "~/public/lib/format"
 import { useHouseholdCommand } from "~/public/lib/queries";
 import { css, cx } from "~/styled-system/css";
 
+import {
+  CompareBars,
+  CompareLegend,
+  HistoryBar,
+  ObservationFigure,
+  ReviewGlance,
+  SplitLegend,
+  historyAmount,
+} from "./review-figures";
+
 const topicIcons: Record<ReviewTopic, LucideIcon> = {
   everyday: ShoppingBasket,
   special: Gift,
@@ -246,7 +256,15 @@ function IconBubble({ icon: Icon, tone }: { icon: LucideIcon; tone: "accent" | "
 
 /** レビューの本文（画面用） */
 function ReviewBody({ review }: { review: MonthlyReviewDto }) {
-  const { content } = review;
+  const { content, facts } = review;
+  // 同じ話題の観察が続いても、同じ図は最初の1件にだけ添える
+  const figureIndexes = new Set(
+    content.observations.flatMap((item, index) =>
+      content.observations.findIndex((other) => other.topic === item.topic) === index
+        ? [index]
+        : [],
+    ),
+  );
   return (
     <div
       data-testid="review-body"
@@ -269,15 +287,17 @@ function ReviewBody({ review }: { review: MonthlyReviewDto }) {
         </p>
       </div>
 
+      <ReviewGlance facts={facts} stats={glanceStats(facts)} />
+
       <section aria-label="気づいたこと">
         <h3 className={sectionLabel}>気づいたこと</h3>
         <ul
           className={css({ listStyle: "none", display: "flex", flexDirection: "column", gap: "4" })}
         >
-          {content.observations.map((item) => (
+          {content.observations.map((item, index) => (
             <li key={item.title} className={css({ display: "flex", gap: "3" })}>
               <IconBubble icon={topicIcons[item.topic]} tone="brand" />
-              <div className={css({ minW: "0" })}>
+              <div className={css({ minW: "0", flex: "1" })}>
                 <p className={css({ fontSize: "xs", color: "text.tertiary", fontWeight: "bold" })}>
                   {topicLabels[item.topic]}
                 </p>
@@ -293,6 +313,7 @@ function ReviewBody({ review }: { review: MonthlyReviewDto }) {
                 >
                   {item.body}
                 </p>
+                {figureIndexes.has(index) && <ObservationFigure topic={item.topic} facts={facts} />}
               </div>
             </li>
           ))}
@@ -429,9 +450,18 @@ export function keyFigures(facts: ReviewFactsDto): FigureRow[] {
   return rows;
 }
 
+/** 見出しの下の帯に出す数字（支出と共通資産）。入金と内訳は帯の図や「元にした数字」で見せる */
+function glanceStats(facts: ReviewFactsDto): FigureRow[] {
+  return keyFigures(facts).filter(
+    (row) => row.label === "支出" || row.label.startsWith("共通資産"),
+  );
+}
+
 /** AI に渡した数字を見せる（レビューの数字がどこから来たかを確かめられるようにする） */
 function FactsDisclosure({ facts }: { facts: ReviewFactsDto }) {
   const categories = facts.categories.filter((c) => c.amount !== null && c.amount > 0);
+  const barMax = Math.max(...categories.flatMap((c) => [c.amount ?? 0, c.typicalAmount ?? 0]), 0);
+  const hasTypical = categories.some((c) => c.typicalAmount !== null);
   return (
     <details className={css({ fontSize: "sm" })}>
       <summary
@@ -490,8 +520,13 @@ function FactsDisclosure({ facts }: { facts: ReviewFactsDto }) {
             </div>
           ))}
         </dl>
+        {categories.length > 0 && hasTypical && (
+          <div className={css({ mt: "3" })}>
+            <CompareLegend />
+          </div>
+        )}
         {categories.length > 0 && (
-          <div className={css({ overflowX: "auto", mt: "3" })}>
+          <div className={css({ overflowX: "auto", mt: hasTypical ? "1" : "3" })}>
             <table
               className={css({
                 w: "100%",
@@ -506,7 +541,12 @@ function FactsDisclosure({ facts }: { facts: ReviewFactsDto }) {
                   borderBottom: "1px solid",
                   borderColor: "border.subtle",
                 },
-                "& th:first-child, & td:first-child": { textAlign: "left", pl: "0" },
+                "& th:first-child, & td:first-child": {
+                  textAlign: "left",
+                  pl: "0",
+                  w: "100%",
+                  whiteSpace: "normal",
+                },
                 "& th": { color: "text.tertiary", fontWeight: "bold" },
               })}
             >
@@ -521,7 +561,10 @@ function FactsDisclosure({ facts }: { facts: ReviewFactsDto }) {
               <tbody>
                 {categories.map((c) => (
                   <tr key={c.name}>
-                    <td>{c.name}</td>
+                    <td>
+                      {c.name}
+                      <CompareBars amount={c.amount ?? 0} typical={c.typicalAmount} max={barMax} />
+                    </td>
                     <td>{yen(c.amount)}</td>
                     <td>{yen(c.typicalAmount, "—")}</td>
                     <td>
@@ -609,6 +652,8 @@ export function ReviewHistory({
   month: string;
 }) {
   if (reviews.length === 0) return null;
+  const barMax = Math.max(...reviews.map((item) => historyAmount(item) ?? 0), 0);
+  const hasSplit = reviews.some((item) => (item.occasionalTotal ?? 0) > 0);
   return (
     <Card title="これまでのAIレビュー" className="no-print">
       <ul className={css({ listStyle: "none", display: "flex", flexDirection: "column" })}>
@@ -659,6 +704,7 @@ export function ReviewHistory({
                   >
                     {item.headline}
                   </span>
+                  <HistoryBar item={item} max={barMax} />
                 </span>
                 <ChevronRight
                   size={16}
@@ -670,6 +716,22 @@ export function ReviewHistory({
           );
         })}
       </ul>
+      {barMax > 0 && (
+        <div
+          className={css({
+            mt: "2",
+            display: "flex",
+            flexDirection: "column",
+            gap: "1",
+            fontSize: "xs",
+            color: "text.tertiary",
+            lineHeight: "1.6",
+          })}
+        >
+          {hasSplit && <SplitLegend />}
+          <p>棒の長さは、その月の支出の大きさです。</p>
+        </div>
+      )}
     </Card>
   );
 }

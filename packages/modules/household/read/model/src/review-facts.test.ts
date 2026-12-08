@@ -146,6 +146,10 @@ describe("buildReviewFacts", () => {
       amount: 300_000,
       sharePercent: 84,
     });
+    // 図に使う日別の記録は、日付順に全部持つ
+    expect(daily.days).toHaveLength(30);
+    expect(daily.days![0]).toEqual({ date: "2026-11-01", amount: 0 });
+    expect(daily.days![13]).toEqual({ date: "2026-11-14", amount: 300_000 });
     // 2026年11月の土日は 9日（うち 1日(日) は 0円、14日(土) は 30万円）
     expect(daily.weekend).toEqual({ days: 9, total: 314_000, averagePerDay: 34_889 });
     expect(daily.weekday.days).toBe(21);

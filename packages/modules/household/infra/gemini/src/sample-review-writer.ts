@@ -48,6 +48,13 @@ export class SampleReviewWriter implements ReviewWriter {
         body: `共通資産は${facts.assets.changeOverYear !== null ? "1年前" : "半年前"}から ${yen(Math.abs(assetChange))} ${assetChange >= 0 ? "増えました" : "減りました"}。`,
       });
     }
+    if (facts.totals.expense !== null && facts.history.typicalExpense !== null) {
+      observations.push({
+        topic: "trend",
+        title: "いつもの月とくらべて",
+        body: `いつもの月の支出は ${yen(facts.history.typicalExpense)}、この月は ${yen(facts.totals.expense)} でした。`,
+      });
+    }
     if (observations.length === 0) {
       observations.push({
         topic: "everyday",
