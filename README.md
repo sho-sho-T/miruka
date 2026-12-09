@@ -6,7 +6,7 @@
 - 入金・支出・共通資産は範囲も基準も違う（支出は個人の現金払いを含み購入日で記録、資産は銀行残高）。数字を突き合わせず、支出は支出から、貯蓄は共通資産の半年〜1年の推移から読む（[docs/DESIGN.md](docs/DESIGN.md) 10章）
 - ホームで「いまの共通資産合計」を確認し、きょうの支出をその場で記録できる。月のようす・ふたりで話すきっかけ・メモ・推移が続く
 - 月次レポートを A4 縦1枚で印刷・PDF 保存、支出を CSV（UTF-8 BOM）で出力できる
-- 「ふりかえり」で、その月の記録とメモをもとにした AI 家計レビュー（Google Gemini）を作り、保存・印刷できる
+- 「ふりかえり」で、その月の記録とメモをもとにした AI 家計レビュー（Google Gemini）を作り、保存・印刷できる。文章は AI、数字と図は記録からアプリが作る
 - 「推移」で期間を選び、入金・支出・カテゴリ・資産の推移を見られる。その期間の記録を、ChatGPT や Claude などの AI に渡しやすい Markdown で書き出せる
 - ログインは Google のみ。サーバー側のホワイトリストに登録した2アカウントだけが使える
 
@@ -58,6 +58,7 @@ mise run dev      # http://localhost:3000
 - 利用者を切り替えるには Cookie `miruka-dev-email` に `partner@example.com`（「はなこ（ローカル）」）などを設定する
 - バイパス中もホワイトリスト判定は本番と同じ処理で行う。ローカルのホワイトリストは `apps/web/wrangler.toml` の `[vars] ALLOWED_GOOGLE_EMAILS`（`local@example.com,partner@example.com`）。`stranger@example.com` は seed に存在するがホワイトリストに無いため拒否される
 - seed のデータはすべて架空のもの。本番データを開発環境に持ち込まないこと
+- 本番の初期データの口座名は `代表口座` / `貯蓄用口座`。seed では架空の `サンプル銀行・…` に置き換える（書き出しで口座名を出さないことを e2e で確かめるため）。seed より前に作ったローカル DB は `mise run db:seed` で入れ直せる
 
 ローカルで実際の Google ログインを試す場合は、下の「Google 認証の設定」で作った OAuth クライアントの値を `.env` に設定し、承認済みリダイレクト URI に `http://localhost:3000/api/auth/callback/google` を追加する。`.env` には `ALLOWED_GOOGLE_EMAILS` も設定する（`apps/web/.dev.vars.example` 参照）。
 

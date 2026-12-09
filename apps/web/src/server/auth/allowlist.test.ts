@@ -48,9 +48,7 @@ describe("canSignIn", () => {
 });
 
 test("parseDisplayNames", () => {
-  const names = parseDisplayNames(
-    "Husband@example.com:たろう, wife@example.com : はなこ ,broken",
-  );
+  const names = parseDisplayNames("Husband@example.com:たろう, wife@example.com : はなこ ,broken");
   expect(names.get("husband@example.com")).toBe("たろう");
   expect(names.get("wife@example.com")).toBe("はなこ");
   expect(names.size).toBe(2);

@@ -126,7 +126,7 @@ bunx wrangler d1 migrations apply miruka --env production --remote
 - ユーザー: `users_app`
 - 家計: `expense_categories`, `daily_expenses`, `monthly_category_expenses`, `monthly_incomes`, `bank_accounts`, `account_balances`, `monthly_memos`, `monthly_reviews`, `review_generations`
 
-`0002_household_initial_data.sql` で初期カテゴリ15件と、共通口座2件（`サンプル銀行・代表口座` / `サンプル銀行・貯蓄用`）が登録される。口座名・カテゴリは画面の「設定」から変更できる。
+`0002_household_initial_data.sql` で初期カテゴリ15件と、共通口座2件（`代表口座` / `貯蓄用口座`）が登録される。口座名・カテゴリは画面の「設定」から変更できる。
 銀行口座番号やネットバンキングの認証情報は保存しない（口座は表示名と残高のみ）。
 
 ### 5. Worker を本番デプロイする

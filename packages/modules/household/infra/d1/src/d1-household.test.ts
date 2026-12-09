@@ -95,8 +95,8 @@ describe("DB の一意制約・検査制約", () => {
   test("初期データとして2口座・15カテゴリが登録されている", async () => {
     const accounts = await database.d1.prepare("SELECT id, name FROM bank_accounts").all();
     expect(accounts.results).toEqual([
-      { id: "main", name: "サンプル銀行・代表口座" },
-      { id: "savings", name: "サンプル銀行・貯蓄用" },
+      { id: "main", name: "代表口座" },
+      { id: "savings", name: "貯蓄用口座" },
     ]);
     const categories = await database.d1
       .prepare("SELECT count(*) AS n FROM expense_categories")
@@ -382,7 +382,9 @@ describe("記録の書き出し", () => {
     expect(result.categories.find((c) => c.name === "食費")?.total).toBe(1200);
     expect(result.months[0]!.summary.expense).toBeNull();
     const json = JSON.stringify(result);
-    expect(json).not.toContain("サンプル銀行");
+    // 口座名（初期データの名前）は書き出さず、メイン口座 / 貯蓄口座に置き換える
+    expect(json).not.toContain("代表口座");
+    expect(json).not.toContain("貯蓄用口座");
     expect(json).not.toContain("u-taro");
   });
 });

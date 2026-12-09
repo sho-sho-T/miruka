@@ -1,7 +1,7 @@
 -- 共通口座（メイン / 貯蓄用の2件で固定）と初期カテゴリ。名称は設定画面から変更できる
 INSERT INTO `bank_accounts` (`id`, `kind`, `name`, `sort_order`, `version`, `created_at`, `created_by`, `updated_at`, `updated_by`) VALUES
-  ('main', 'main', 'サンプル銀行・代表口座', 1, 1, '2026-12-01T00:00:00.000Z', 'system', '2026-12-01T00:00:00.000Z', 'system'),
-  ('savings', 'savings', 'サンプル銀行・貯蓄用', 2, 1, '2026-12-01T00:00:00.000Z', 'system', '2026-12-01T00:00:00.000Z', 'system');
+  ('main', 'main', '代表口座', 1, 1, '2026-12-01T00:00:00.000Z', 'system', '2026-12-01T00:00:00.000Z', 'system'),
+  ('savings', 'savings', '貯蓄用口座', 2, 1, '2026-12-01T00:00:00.000Z', 'system', '2026-12-01T00:00:00.000Z', 'system');
 --> statement-breakpoint
 INSERT INTO `expense_categories` (`id`, `name`, `sort_order`, `is_active`, `version`, `created_at`, `created_by`, `updated_at`, `updated_by`) VALUES
   ('housing', '住居費', 1, 1, 1, '2026-12-01T00:00:00.000Z', 'system', '2026-12-01T00:00:00.000Z', 'system'),
